@@ -6,7 +6,7 @@ import { usePathname } from 'next/navigation'
 import { useLang, useT, useLocalizedRouter } from '@/i18n/client'
 import { stripLocale } from '@/i18n/config'
 import LanguageSwitcher from './LanguageSwitcher'
-import { Search, Menu, X, User, ShoppingBag } from 'lucide-react'
+import { Search, Menu, X, User, ShoppingBag, Rotate3d } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import ThemeToggle from './ThemeToggle'
 import { useSettings } from './SettingsProvider'
@@ -22,6 +22,13 @@ const navItems = [
   { href: '/category/bones', key: 'bones' },
   { href: '/about', key: 'about' },
   { href: '/contact', key: 'contact' },
+]
+
+// Phone menu: the 3D Skeleton Builder gets its own entry right under Bones.
+const mobileItems = [
+  ...navItems.slice(0, 3),
+  { href: '/skeleton-builder', key: 'builder', Icon: Rotate3d },
+  ...navItems.slice(3),
 ]
 
 export default function Navbar() {
@@ -126,7 +133,7 @@ export default function Navbar() {
 
       <AnimatePresence>
       {open && (
-        <m.div {...dropdown} id="mobile-menu" className="glass absolute inset-x-0 top-full border-t border-line shadow-lg shadow-black/5 md:hidden">
+        <m.div {...dropdown} id="mobile-menu" className="absolute inset-x-0 top-full border-y border-line bg-paper shadow-xl shadow-black/15 md:hidden">
           <div className="container space-y-1 py-3">
             <form onSubmit={submitSearch} className="mb-3 flex items-center gap-2 rounded-full border border-line bg-paper px-3 py-2">
               <Search className="h-5 w-5 text-stone" />
@@ -139,20 +146,25 @@ export default function Navbar() {
                 className="w-full bg-transparent text-sm text-ink placeholder:text-stone focus:outline-none"
               />
             </form>
-            {navItems.map((item) => (
-              <Link
-                key={item.href}
-                href={item.href}
-                onClick={() => setOpen(false)}
-                className={cn('block rounded-lg px-3 py-2.5 text-sm transition-colors hover:bg-line/50 active:bg-line/70', isActive(item.href) ? 'bg-line/60 font-medium text-clay' : 'text-ink/80')}
-              >
-                {t(`nav.${item.key}`)}
-              </Link>
-            ))}
+            {mobileItems.map((item) => {
+              const active = item.href === '/' ? pathname === '/' : pathname.startsWith(item.href)
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  onClick={() => setOpen(false)}
+                  aria-current={active ? 'page' : undefined}
+                  className={cn('flex items-center gap-2 rounded-lg px-3 py-2.5 text-sm transition-colors hover:bg-line/50 active:bg-line/70', active ? 'bg-line/60 font-medium text-clay' : 'text-ink')}
+                >
+                  {item.Icon && <item.Icon className="h-4 w-4 text-clay" aria-hidden="true" />}
+                  {t(`nav.${item.key}`)}
+                </Link>
+              )
+            })}
             <Link
               href="/account"
               onClick={() => setOpen(false)}
-              className="flex items-center gap-2 rounded-lg px-3 py-2.5 text-sm text-ink/80 transition-colors hover:bg-line/50 active:bg-line/70"
+              className="flex items-center gap-2 rounded-lg px-3 py-2.5 text-sm text-ink transition-colors hover:bg-line/50 active:bg-line/70"
             >
               <User className="h-4 w-4" /> {t('nav.account')}
             </Link>

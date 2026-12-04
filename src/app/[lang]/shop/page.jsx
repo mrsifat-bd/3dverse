@@ -2,6 +2,7 @@ import { getAllProducts, toListProduct } from '@/lib/products'
 import { getPublicCategories, nonEmptyCategories } from '@/lib/categories'
 import { localized } from '@/lib/format'
 import ShopView from '@/components/ShopView'
+import BuilderFeatureCard from '@/components/skeleton/BuilderFeatureCard'
 import { getServerT } from '@/i18n/server'
 import { seo } from '@/i18n/seo'
 
@@ -23,5 +24,7 @@ export default async function ShopPage(props) {
   const [products, categories] = await Promise.all([getAllProducts(), getPublicCategories()])
   // Products are sent to the browser once; ShopView handles the URL filters.
   const names = Object.fromEntries(categories.map((c) => [c.slug, localized(c, 'name', lang)]))
-  return <ShopView products={products.map((p) => toListProduct(p, names))} categories={nonEmptyCategories(categories)} />
+  // Picking Bones in the shop shows the same 3D Skeleton Builder card as the Bones page.
+  const features = { bones: <BuilderFeatureCard lang={lang} /> }
+  return <ShopView products={products.map((p) => toListProduct(p, names))} categories={nonEmptyCategories(categories)} features={features} />
 }

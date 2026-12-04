@@ -28,7 +28,7 @@ function ParamsSync({ onChange }) {
   return null
 }
 
-export default function ShopView({ products, categories }) {
+export default function ShopView({ products, categories, features }) {
   const t = useT()
   const [f, setF] = useState(DEFAULTS)
   const update = (next) =>
@@ -51,6 +51,7 @@ export default function ShopView({ products, categories }) {
         initialQuery={f.q}
         initialCategory={f.category}
         initialPopular={f.popular}
+        features={features}
       />
     </div>
   )

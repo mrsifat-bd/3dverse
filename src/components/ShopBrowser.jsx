@@ -8,7 +8,9 @@ import { useLang, useT } from '@/i18n/client'
 import { localized, formatNumber } from '@/lib/format'
 
 // Client-side browser over a product list fetched on the server.
-export default function ShopBrowser({ products, categories = [], initialQuery = '', initialCategory = 'all', initialPopular = false }) {
+// `features`: optional { [categorySlug]: node } shown above the grid while that
+// category is picked (Bones -> the 3D Skeleton Builder card).
+export default function ShopBrowser({ products, categories = [], initialQuery = '', initialCategory = 'all', initialPopular = false, features = {} }) {
   const t = useT()
   const lang = useLang()
   const [query, setQuery] = useState(initialQuery)
@@ -64,6 +66,7 @@ export default function ShopBrowser({ products, categories = [], initialQuery = 
           </Select>
         </div>
       </div>
+      {features[category] || null}
       <ProductGrid products={visible} animateKey={`${category}|${sort}|${popularOnly}`} />
     </div>
   )

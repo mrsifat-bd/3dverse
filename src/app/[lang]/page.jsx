@@ -129,8 +129,19 @@ export default async function Home(props) {
         </div>
       </section>
 
-      {/* Categories */}
+      {/* Featured */}
       <section className="container py-16">
+        <div className="flex items-end justify-between">
+          <h2 className="font-display text-2xl font-semibold text-ink">{t('home.featured')}</h2>
+          <Link href="/shop" className="text-sm font-medium text-clay hover:underline">{t('home.viewAll')} →</Link>
+        </div>
+        <div className="mt-8">
+          <ProductGrid products={featured.map((p) => toListProduct(p, catNames))} />
+        </div>
+      </section>
+
+      {/* Categories */}
+      <section className="cv-auto container pb-16">
         <div className="flex items-end justify-between">
           <div>
             <h2 className="font-display text-2xl font-semibold text-ink">{t('home.categoriesTitle')}</h2>
@@ -155,17 +166,6 @@ export default async function Home(props) {
             </StaggerItem>
           ))}
         </Stagger>
-      </section>
-
-      {/* Featured */}
-      <section className="cv-auto container pb-16">
-        <div className="flex items-end justify-between">
-          <h2 className="font-display text-2xl font-semibold text-ink">{t('home.featured')}</h2>
-          <Link href="/shop" className="text-sm font-medium text-clay hover:underline">{t('home.viewAll')} →</Link>
-        </div>
-        <div className="mt-8">
-          <ProductGrid products={featured.map((p) => toListProduct(p, catNames))} />
-        </div>
       </section>
 
       {/* Who we are + common questions, in the page language */}
