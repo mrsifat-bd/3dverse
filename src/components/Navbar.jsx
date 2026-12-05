@@ -64,7 +64,7 @@ export default function Navbar() {
     href === '/' ? pathname === '/' : pathname.startsWith(href) || (href === '/category/bones' && pathname.startsWith('/skeleton-builder'))
 
   return (
-    <header className="sticky top-0 z-40 border-b border-line/70 bg-cream/85 backdrop-blur-md">
+    <header className={cn('sticky top-0 z-40 border-b border-line/70', open ? 'bg-cream' : 'bg-cream/85 backdrop-blur-md')}>
       <div className="container flex h-16 items-center justify-between gap-4">
         <Link href="/" className="flex items-center gap-2.5 transition-transform duration-200 hover:opacity-90 active:scale-95" aria-label={t('nav.homeOf', { name: settings.business_name })}>
           <Image src="/logo-sm.webp" alt={`${settings.business_name} logo`} width={40} height={44} priority className="h-9 w-auto dark:invert" />
@@ -133,9 +133,23 @@ export default function Navbar() {
 
       <AnimatePresence>
       {open && (
-        <m.div {...dropdown} id="mobile-menu" className="absolute inset-x-0 top-full border-y border-line bg-paper shadow-xl shadow-black/15 md:hidden">
+        // Dims the page under the open phone menu (light and dark), tap to close.
+        <m.div
+          key="menu-backdrop"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.2 }}
+          aria-hidden="true"
+          data-testid="mobile-menu-backdrop"
+          onClick={() => setOpen(false)}
+          className="absolute inset-x-0 top-full h-[100dvh] bg-black/50 md:hidden"
+        />
+      )}
+      {open && (
+        <m.div key="mobile-menu" {...dropdown} id="mobile-menu" className="absolute inset-x-0 top-full border-y border-line bg-paper shadow-xl shadow-black/15 md:hidden">
           <div className="container space-y-1 py-3">
-            <form onSubmit={submitSearch} className="mb-3 flex items-center gap-2 rounded-full border border-line bg-paper px-3 py-2">
+            <form onSubmit={submitSearch} className="mb-3 flex items-center gap-2 rounded-full border border-line bg-cream px-3 py-2">
               <Search className="h-5 w-5 text-stone" />
               <input
                 value={q}
