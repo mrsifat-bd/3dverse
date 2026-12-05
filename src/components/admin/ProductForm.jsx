@@ -6,6 +6,7 @@ import { ImagePlus, X, Loader2, Plus, RefreshCw, AlertCircle, CheckCircle2, Spar
 import { supabase } from '@/lib/supabaseClient'
 import { createProduct, updateProduct, uploadImage, isAcceptedImageFile, MAX_INPUT_IMAGE_BYTES } from '@/lib/adminProducts'
 import { CATEGORIES as FALLBACK_CATEGORIES } from '@/lib/config'
+import { OLD_CATEGORY } from '@/lib/categorySplit'
 import { getAllCategories } from '@/lib/categories'
 import { slugify, parseTags, tagText } from '@/lib/format'
 import { cn } from '@/lib/utils'
@@ -27,7 +28,8 @@ export default function ProductForm({ initial }) {
     description: initial?.description || '',
     name_bn: initial?.name_bn || '',
     description_bn: initial?.description_bn || '',
-    category: initial?.category || FALLBACK_CATEGORIES[0].slug,
+    // New products start with no category: the admin picks one (no silent default).
+    category: initial?.category || '',
     extra_categories: Array.isArray(initial?.extra_categories) ? initial.extra_categories : [],
     tags: Array.isArray(initial?.tags) ? initial.tags.map((t) => '#' + tagText(t)).join(' ') : initial?.tags || '',
     in_stock: initial?.in_stock ?? true,
@@ -62,6 +64,9 @@ export default function ProductForm({ initial }) {
   useEffect(() => () => { filesRef.current.clear() }, [])
 
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }))
+  // The retired "Medical & Bone Models" category is left out of the pickers
+  // (it was split into Medical and Bones), unless this product still uses it.
+  const pickable = categories.filter((c) => c.slug !== OLD_CATEGORY || form.category === OLD_CATEGORY || form.extra_categories.includes(OLD_CATEGORY))
 
   // Bangla draft from the English text (Gemini, server-side). Fills the Bangla
   // fields for the admin to review; nothing is saved until "Save".
@@ -190,6 +195,11 @@ export default function ProductForm({ initial }) {
 
   async function submit(e) {
     e.preventDefault()
+    if (!form.category) {
+      setError('Choose a category first.')
+      document.getElementById('category')?.focus()
+      return
+    }
     setSaving(true)
     setError('')
     const weight_kg = !weightTouched && suggestedWeight != null ? suggestedWeight : form.weight_kg
@@ -274,15 +284,16 @@ export default function ProductForm({ initial }) {
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div className="space-y-1.5">
           <Label htmlFor="category">Category</Label>
-          <Select id="category" className="w-full rounded-lg" value={form.category} onChange={(e) => setForm((f) => ({ ...f, category: e.target.value, extra_categories: f.extra_categories.filter((c) => c !== e.target.value) }))}>
-            {categories.map((c) => <option key={c.slug} value={c.slug}>{c.name}</option>)}
+          <Select id="category" required className="w-full rounded-lg" value={form.category} onChange={(e) => setForm((f) => ({ ...f, category: e.target.value, extra_categories: f.extra_categories.filter((c) => c !== e.target.value) }))}>
+            <option value="" disabled>Choose a category…</option>
+            {pickable.map((c) => <option key={c.slug} value={c.slug}>{c.name}</option>)}
           </Select>
           <p className="text-xs text-stone">Main category (breadcrumb, related products).</p>
         </div>
         <fieldset className="space-y-1.5 sm:col-span-2">
           <legend className="text-sm font-medium text-ink">Also show in</legend>
           <div className="flex flex-wrap gap-2 pt-1">
-            {categories.filter((c) => c.slug !== form.category).map((c) => {
+            {pickable.filter((c) => c.slug !== form.category).map((c) => {
               const on = form.extra_categories.includes(c.slug)
               return (
                 <label key={c.slug} className={cn('inline-flex cursor-pointer items-center gap-2 rounded-full border px-3 py-1.5 text-sm transition-colors', on ? 'border-clay bg-clay/10 text-ink' : 'border-line text-stone hover:border-clay/40')}>
