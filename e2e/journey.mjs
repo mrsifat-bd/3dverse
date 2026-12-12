@@ -86,8 +86,10 @@ ok('scrolling back up reverses to the same frame (scroll-linked, not autoplay)',
 ok('scrolling up moves the step back (step 02)', (await label(p)) === 'Step 02 of 06')
 // Fast scroll top -> bottom -> top.
 for (const g of [0, 1, 0.1, 0.95, 0.5, 0]) await go(p, g, 60)
-await go(p, 1, 700)
-ok('fast scrolling: ends on step 06 without errors', (await label(p)) === 'Step 06 of 06' && p.errs.length === 0, p.errs.join(' | '))
+// The site uses smooth scrolling, so the final jump animates; wait for it (up to 8 s on slow CI).
+await go(p, 1, 100)
+for (let k = 0; k < 80 && (await label(p)) !== 'Step 06 of 06'; k++) await p.waitForTimeout(100)
+ok('fast scrolling: ends on step 06 without errors', (await label(p)) === 'Step 06 of 06' && p.errs.length === 0, `${await label(p)} ${p.errs.join(' | ')}`)
 ok('final CTA: "Delivered across Bangladesh" + link to /shop', (await p.textContent('[data-testid=journey-cta]')).includes('Delivered across Bangladesh.') && (await p.getAttribute('[data-testid=journey-cta] a', 'href')) === '/shop')
 // Keyboard: progress buttons jump to a step.
 await go(p, 0.05, 500)
