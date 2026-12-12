@@ -21,10 +21,13 @@ const VARIANT_COLUMNS = PUBLIC_COLUMNS + ',variants_enabled,variant_price_from'
 // Runs a products query with PUBLIC_COLUMNS; if the database does not have the
 // extra_categories column yet (migration not applied), retries without it so
 // the shop never breaks because of deploy order.
+// Remembered per server process, so a database without the variants migration
+// costs one failed query, not one per page.
+let variantColumnsMissing = false
 async function selectProducts(build) {
-  let res = await build(VARIANT_COLUMNS)
+  let res = await build(variantColumnsMissing ? PUBLIC_COLUMNS : VARIANT_COLUMNS)
   // Database without the variants migration yet: the shop works as before.
-  if (res.error && /variants_enabled|variant_price_from/.test(res.error.message || '')) res = await build(PUBLIC_COLUMNS)
+  if (res.error && /variants_enabled|variant_price_from/.test(res.error.message || '')) { variantColumnsMissing = true; res = await build(PUBLIC_COLUMNS) }
   if (res.error && /extra_categories/.test(res.error.message || '')) res = await build(BASE_COLUMNS)
   // Preview deployments only: show the Medical / Bones split before the
   // database migration (see lib/categorySplit.js). Production: unchanged.
