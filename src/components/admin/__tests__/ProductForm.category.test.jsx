@@ -30,7 +30,7 @@ describe('Admin product form: category', () => {
     fireEvent.change(container.querySelector('#name'), { target: { value: 'Test pot' } })
     fireEvent.change(container.querySelector('#price'), { target: { value: '150' } })
     fireEvent.submit(sel.closest('form'))
-    expect(await screen.findByText('Choose a category first.')).toBeTruthy()
+    expect((await screen.findAllByText('Choose a category first.')).length).toBeGreaterThan(0)
     expect(createProduct).not.toHaveBeenCalled()
     fireEvent.change(sel, { target: { value: 'gifts' } })
     fireEvent.submit(sel.closest('form'))

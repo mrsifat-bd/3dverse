@@ -8,6 +8,8 @@ import { createProduct, updateProduct, uploadImage, isAcceptedImageFile, MAX_INP
 import { CATEGORIES as FALLBACK_CATEGORIES } from '@/lib/config'
 import { OLD_CATEGORY } from '@/lib/categorySplit'
 import { getAllCategories } from '@/lib/categories'
+import ProductVariantsEditor from '@/components/admin/ProductVariantsEditor'
+import { EMPTY_VARIANTS, loadVariants, saveVariants, validateVariants, variantsAvailable } from '@/lib/adminVariants'
 import { slugify, parseTags, tagText } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
@@ -19,7 +21,10 @@ import { Switch } from '@/components/ui/switch'
 
 export default function ProductForm({ initial }) {
   const router = useRouter()
-  const editing = Boolean(initial?.id)
+  // Becomes the new id once a new product is created, so a second Save (for
+  // example after fixing the variants) updates it instead of creating another.
+  const [savedId, setSavedId] = useState(initial?.id || null)
+  const editing = Boolean(savedId)
 
   const [form, setForm] = useState({
     name: initial?.name || '',
@@ -59,6 +64,25 @@ export default function ProductForm({ initial }) {
   // Admin form: load ALL categories (incl. brand-new empty ones) so a product
   // can be assigned to a category right after it's created. Falls back to config.
   useEffect(() => { getAllCategories().then((c) => { if (Array.isArray(c) && c.length) setCategories(c) }).catch(() => {}) }, [])
+
+  // Product Variants: null until loaded; 'unavailable' hides the section (the
+  // database update is not applied yet) and never blocks saving the product.
+  const [variants, setVariants] = useState(null)
+  const [variantsStatus, setVariantsStatus] = useState('loading')
+  const variantsBase = useRef(null)
+  useEffect(() => {
+    let alive = true
+    ;(async () => {
+      try {
+        if (!(await variantsAvailable())) { if (alive) setVariantsStatus('unavailable'); return }
+        const v = initial?.id ? await loadVariants(initial.id) : EMPTY_VARIANTS
+        if (!alive) return
+        variantsBase.current = JSON.stringify(v)
+        setVariants(v); setVariantsStatus('ready')
+      } catch { if (alive) setVariantsStatus('unavailable') }
+    })()
+    return () => { alive = false }
+  }, [initial?.id])
 
   // Free preview blobs when the form unmounts.
   useEffect(() => () => { filesRef.current.clear() }, [])
@@ -200,19 +224,43 @@ export default function ProductForm({ initial }) {
       document.getElementById('category')?.focus()
       return
     }
+    const variantsReady = variantsStatus === 'ready' && variants
+    if (variantsReady) {
+      const v = validateVariants(variants)
+      if (v.form.length || Object.keys(v.rows).length) {
+        setError('Please fix the Product Variants section first.')
+        document.getElementById('variants-title')?.scrollIntoView?.({ block: 'start', behavior: 'smooth' })
+        return
+      }
+    }
     setSaving(true)
     setError('')
     const weight_kg = !weightTouched && suggestedWeight != null ? suggestedWeight : form.weight_kg
     const payload = { ...form, weight_kg, slug: form.slug || slugify(form.name), image_url: images, faqs }
+    let id = savedId
     try {
-      if (editing) await updateProduct(initial.id, payload)
-      else await createProduct(payload)
-      router.push('/admin/products')
-      router.refresh()
+      if (editing) await updateProduct(savedId, payload)
+      else { const created = await createProduct(payload); id = created?.id; setSavedId(id || null) }
     } catch (err) {
       setError(err.message || 'Save failed')
       setSaving(false)
+      return
     }
+    // Variants are saved after the product (one all-or-nothing call). Skipped
+    // when nothing in that section changed.
+    if (variantsReady && id && JSON.stringify(variants) !== variantsBase.current) {
+      try {
+        const saved = await saveVariants(id, variants)
+        variantsBase.current = JSON.stringify(saved)
+        setVariants(saved)
+      } catch (err) {
+        setError(`The product was saved, but the variants were not: ${err.message || 'please try again.'}`)
+        setSaving(false)
+        return
+      }
+    }
+    router.push('/admin/products')
+    router.refresh()
   }
 
   return (
@@ -458,6 +506,13 @@ export default function ProductForm({ initial }) {
         <p className="text-xs text-stone">The image marked <span className="font-medium text-clay">Main</span> is what shows on product cards. New uploads become the Main photo automatically. Use <span className="font-medium">Set main</span>, <span className="font-medium">Replace</span>, or <span className="font-medium">×</span> to remove.</p>
       </div>
 
+      {variantsStatus === 'ready' && variants && (
+        <ProductVariantsEditor value={variants} onChange={(v) => { setVariants(v); setError((e) => (e === 'Please fix the Product Variants section first.' ? '' : e)) }} basePrice={form.price} />
+      )}
+      {variantsStatus === 'loading' && initial?.id && (
+        <p className="flex items-center gap-2 border-t border-line pt-6 text-xs text-stone"><Loader2 className="h-4 w-4 animate-spin" /> Loading variants…</p>
+      )}
+
       <div className="space-y-3 border-t border-line pt-6">
         <div className="flex items-center justify-between">
           <Label>FAQs (collapsible section on the product page)</Label>
@@ -490,6 +545,7 @@ export default function ProductForm({ initial }) {
         ))}
       </div>
 
+      {error && <p className="rounded-lg border border-destructive/30 bg-destructive/5 px-4 py-2 text-sm text-destructive" role="alert" data-testid="form-error-bottom">{error}</p>}
       <div className="flex items-center gap-3 pt-2">
         <Button type="submit" disabled={saving || pending.length > 0}>{saving ? 'Saving…' : editing ? 'Save changes' : 'Create product'}</Button>
         <Button type="button" variant="ghost" onClick={() => router.push('/admin/products')}>Cancel</Button>

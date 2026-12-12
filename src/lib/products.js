@@ -1,6 +1,10 @@
 import { supabase, isSupabaseConfigured } from './supabaseClient'
 import { MOCK_PRODUCTS } from './mockData'
 import { previewProduct, PREVIEW_SPLIT } from './categorySplit'
+import { sellsInVariants } from './format'
+
+// Sort price: unchanged for normal products; variant products use their lowest price.
+const sortPrice = (p) => (sellsInVariants(p) ? Number(p.variant_price_from) : p.price)
 
 // Data-access layer. Server-safe. Uses Supabase when configured, else mock data.
 //
@@ -11,12 +15,16 @@ const BASE_COLUMNS =
   'id,name,slug,price,description,category,tags,image_url,in_stock,created_at,discount_percent,review_url,extra_link,extra_link_label,faqs,is_popular,weight_kg,name_bn,description_bn'
 // extra_categories: more categories the product also appears in (besides `category`).
 const PUBLIC_COLUMNS = BASE_COLUMNS + ',extra_categories'
+// Product Variants: "sold in sizes/colours" flag and the lowest variant price.
+const VARIANT_COLUMNS = PUBLIC_COLUMNS + ',variants_enabled,variant_price_from'
 
 // Runs a products query with PUBLIC_COLUMNS; if the database does not have the
 // extra_categories column yet (migration not applied), retries without it so
 // the shop never breaks because of deploy order.
 async function selectProducts(build) {
-  let res = await build(PUBLIC_COLUMNS)
+  let res = await build(VARIANT_COLUMNS)
+  // Database without the variants migration yet: the shop works as before.
+  if (res.error && /variants_enabled|variant_price_from/.test(res.error.message || '')) res = await build(PUBLIC_COLUMNS)
   if (res.error && /extra_categories/.test(res.error.message || '')) res = await build(BASE_COLUMNS)
   // Preview deployments only: show the Medical / Bones split before the
   // database migration (see lib/categorySplit.js). Production: unchanged.
@@ -116,6 +124,7 @@ export function toListProduct(p, categoryNames) {
     created_at: p.created_at,
     discount_percent: p.discount_percent,
     is_popular: p.is_popular,
+    ...(p.variants_enabled ? { variants_enabled: true, variant_price_from: p.variant_price_from } : {}),
   }
 }
 
@@ -164,8 +173,8 @@ export function searchProducts(products, query) {
 export function sortProducts(products, sort) {
   const arr = [...products]
   switch (sort) {
-    case 'price-asc': return arr.sort((a, b) => byImage(a, b) || a.price - b.price)
-    case 'price-desc': return arr.sort((a, b) => byImage(a, b) || b.price - a.price)
+    case 'price-asc': return arr.sort((a, b) => byImage(a, b) || sortPrice(a) - sortPrice(b))
+    case 'price-desc': return arr.sort((a, b) => byImage(a, b) || sortPrice(b) - sortPrice(a))
     case 'newest': return arr.sort(byNewest)
     case 'popular':
     default: return arr.sort(byPopular)

@@ -51,4 +51,40 @@ export const MOCK_PRODUCTS = [
     description: 'Life-size pelvic bone model with accurate landmarks for anatomy study and patient education. Custom scaling available.',
     category: 'bones', tags: ['pelvis', 'anatomy', 'bone', 'medical', 'study'],
     image_url: [img('Pelvis Model')], in_stock: true, created_at: '2026-07-07T10:00:00Z' },
+  // Demo products with variants (prices here are demo values only).
+  { id: 'm13', name: 'Mini Skeleton', name_bn: 'মিনি স্কেলেটন', slug: 'mini-skeleton', price: 700,
+    description: 'Fully articulated miniature human skeleton for study and display. Available in two sizes.',
+    category: 'medical', tags: ['skeleton', 'anatomy', 'medical', 'study'],
+    image_url: [img('Mini Skeleton'), img('Mini Skeleton Side')], in_stock: true, created_at: '2026-07-09T10:00:00Z',
+    variants_enabled: true, variant_price_from: 650 },
+  { id: 'm14', name: 'Geometric Plant Pot', name_bn: 'জিওমেট্রিক প্ল্যান্ট পট', slug: 'geometric-plant-pot', price: 300,
+    description: 'Low-poly plant pot with a drainage hole. Choose the size and colour.',
+    category: 'home-decor', tags: ['pot', 'plant', 'decor', 'home'],
+    image_url: [img('Plant Pot')], in_stock: true, created_at: '2026-07-10T10:00:00Z',
+    variants_enabled: true, variant_price_from: 300 },
 ]
+
+// Demo variant setups (same shape as the database function product_variant_config).
+export const MOCK_VARIANT_CONFIGS = {
+  m13: {
+    groups: [{ id: 'g-size', name: 'Size', name_bn: 'সাইজ', values: [
+      { id: 'v-24', value: '24 cm', value_bn: '২৪ সেমি' }, { id: 'v-34', value: '34 cm', value_bn: '৩৪ সেমি' }] }],
+    variants: [
+      { id: 'mv-24', price: 650, availability: 'in_stock', image_url: null, sort: 1, values: ['v-24'] },
+      { id: 'mv-34', price: 950, availability: 'in_stock', image_url: img('Mini Skeleton 34 cm'), sort: 2, values: ['v-34'] },
+    ],
+  },
+  m14: {
+    groups: [
+      { id: 'g-psize', name: 'Size', name_bn: 'সাইজ', values: [
+        { id: 'p-s', value: 'Small', value_bn: 'ছোট' }, { id: 'p-l', value: 'Large', value_bn: 'বড়' }] },
+      { id: 'g-color', name: 'Color', name_bn: 'রং', values: [
+        { id: 'c-w', value: 'White', value_bn: 'সাদা' }, { id: 'c-b', value: 'Black', value_bn: 'কালো' }] },
+    ],
+    variants: [
+      { id: 'pv-sw', price: 300, availability: 'in_stock', image_url: null, sort: 1, values: ['p-s', 'c-w'] },
+      { id: 'pv-sb', price: 320, availability: 'out_of_stock', image_url: img('Plant Pot Black'), sort: 2, values: ['p-s', 'c-b'] },
+      { id: 'pv-lw', price: 450, availability: 'in_stock', image_url: img('Plant Pot Large'), sort: 3, values: ['p-l', 'c-w'] },
+    ],
+  },
+}

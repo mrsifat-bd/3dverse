@@ -170,6 +170,8 @@ export async function placeOrder({ customer_name, customer_phone, customer_addre
     // A skeleton builder line sends only its configuration; the database prices it.
     p_items: items.map((i) => (i.kind === 'skeleton'
       ? { kind: 'skeleton', config: { pieces: Array.isArray(i.config?.pieces) ? i.config.pieces : [] } }
+      // A variant line sends only which variant; the database prices it.
+      : i.variant_id ? { product_id: i.product_id, variant_id: i.variant_id, quantity: Math.max(1, Math.round(Number(i.quantity) || 1)) }
       : { product_id: i.product_id, quantity: Math.max(1, Math.round(Number(i.quantity) || 1)) })),
     p_transaction_id: txn.value,
     p_police_station: (police_station || '').trim(),

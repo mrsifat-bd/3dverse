@@ -10,7 +10,9 @@ import { useAuth } from '@/hooks/useAuth'
 import { useCart } from '@/components/CartProvider'
 import { getMyProfile } from '@/lib/profile'
 import { placeOrder, isValidBDPhone, skeletonCheckoutReady } from '@/lib/orders'
-import { isSkeletonLine } from '@/lib/cart'
+import { isSkeletonLine, isVariantLine, lineKey } from '@/lib/cart'
+import { variantsCheckoutReady } from '@/lib/variants'
+import VariantLineDetails from '@/components/VariantLineDetails'
 import SkeletonLineDetails from '@/components/skeleton/SkeletonLineDetails'
 import { validateBkashTransactionId } from '@/lib/bkash'
 import Link from '@/components/LocalizedLink'
@@ -48,6 +50,14 @@ export default function CheckoutPage() {
   const skInvalid = (cart?.lines || []).some((l) => isSkeletonLine(l) && !l.valid)
   useEffect(() => { if (hasSkeleton) skeletonCheckoutReady().then(setSkReady) }, [hasSkeleton])
   const skBlocked = hasSkeleton && (skReady === false || skInvalid)
+  // Variant lines (Size, Color ...): only once the database prices them at
+  // checkout, and only while every one of them can still be bought.
+  const [varReady, setVarReady] = useState(null)
+  const hasVariantLine = (cart?.lines || []).some(isVariantLine)
+  const varInvalid = (cart?.lines || []).some((l) => isVariantLine(l) && l.purchasable === false)
+  useEffect(() => { if (hasVariantLine) variantsCheckoutReady().then(setVarReady) }, [hasVariantLine])
+  const varBlocked = hasVariantLine && (varReady === false || varInvalid)
+  const varMessage = varInvalid ? t('variants.checkoutFix') : t('variants.checkoutNotReady')
 
   // FORMAT check only — never a payment verification.
   const txnCheck = validateBkashTransactionId(form.transaction_id)
@@ -130,6 +140,7 @@ export default function CheckoutPage() {
     if (!txn.ok) { setTxnError(t(txnErrorKey(txn.error))); return }
     setTxnError('')
     if (skBlocked) { setError(skInvalid ? t('builder.invalidSelection') : t('builder.checkoutClosed')); return }
+    if (varBlocked) { setError(varMessage); return }
     setBusy(true)
     const r = await placeOrder({
       customer_name: form.customer_name,
@@ -138,7 +149,9 @@ export default function CheckoutPage() {
       police_station: form.police_station,
       note: form.note,
       transaction_id: txn.value,
-      items: lines.map((l) => (isSkeletonLine(l) ? { kind: 'skeleton', config: l.config, quantity: 1 } : { product_id: l.product_id, quantity: l.quantity })),
+      items: lines.map((l) => (isSkeletonLine(l) ? { kind: 'skeleton', config: l.config, quantity: 1 }
+        : isVariantLine(l) ? { product_id: l.product_id, variant_id: l.variant_id, quantity: l.quantity }
+        : { product_id: l.product_id, quantity: l.quantity })),
     })
     setBusy(false)
     if (!r.ok) {
@@ -186,13 +199,17 @@ export default function CheckoutPage() {
                     <span className="shrink-0 font-medium text-ink">{money(l.price)}</span>
                   </li>
                 ) : (
-                  <li key={l.product_id} className="flex items-center justify-between gap-3 py-3 text-sm">
-                    <span className="min-w-0 truncate text-ink">{localized(l, 'name', lang)} <span className="text-stone">× {formatNumber(l.quantity, lang)}</span></span>
+                  <li key={lineKey(l)} className="flex items-start justify-between gap-3 py-3 text-sm">
+                    <div className="min-w-0">
+                      <span className="block truncate text-ink">{localized(l, 'name', lang)} <span className="text-stone">× {formatNumber(l.quantity, lang)}</span></span>
+                      {isVariantLine(l) && <><VariantLineDetails line={l} compact /><span className="text-xs text-stone">{money(l.price)} × {formatNumber(l.quantity, lang)}</span></>}
+                    </div>
                     <span className="shrink-0 font-medium text-ink">{money(l.price * l.quantity)}</span>
                   </li>
                 ))}
               </ul>
               {skBlocked && <p className="mt-3 rounded-xl border border-destructive/30 bg-destructive/5 p-3 text-xs text-destructive" role="alert">{skInvalid ? t('builder.invalidSelection') : t('builder.checkoutClosed')}</p>}
+              {varBlocked && <p className="mt-3 rounded-xl border border-destructive/30 bg-destructive/5 p-3 text-xs text-destructive" role="alert" data-testid="variant-checkout-blocked">{varMessage} <Link href="/cart" className="font-medium underline">{t('cart.title')}</Link></p>}
               <div className="mt-4 space-y-2 border-t border-line pt-4 text-sm">
                 <div className="flex justify-between text-stone"><span>{t('checkout.subtotalCod')}</span><span className="text-ink">{money(subtotal)}</span></div>
                 <div className="flex justify-between text-stone"><span>{t('checkout.deliveryPrepaid')}</span><span className="text-ink">{form.police_station ? money(delivery) : `${money(localDeliveryCharge(weight, 'Sylhet Sadar, Sylhet'))}–${money(delivery)}`}</span></div>

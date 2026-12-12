@@ -1,6 +1,6 @@
 'use client'
 import Link from './LocalizedLink'
-import { formatPrice, firstImage, hasDiscount, effectivePrice, localized } from '@/lib/format'
+import { formatPrice, firstImage, hasDiscount, effectivePrice, localized, sellsInVariants } from '@/lib/format'
 import { useLang, useT } from '@/i18n/client'
 import { categoryName } from '@/lib/config'
 import { Badge } from './ui/badge'
@@ -48,8 +48,12 @@ export default function ProductCard({ product, priority = false }) {
         <h3 className="mt-1 line-clamp-2 text-sm font-medium text-ink">{name}</h3>
         <div className="mt-auto flex items-center justify-between pt-3">
           <span className="flex items-baseline gap-1.5">
-            <span className="text-base font-semibold text-ink">{formatPrice(effectivePrice(product), lang)}</span>
-            {hasDiscount(product) && (
+            {sellsInVariants(product) ? (
+              <span className="text-base font-semibold text-ink">{t('variants.from', { price: formatPrice(product.variant_price_from, lang) })}</span>
+            ) : (
+              <span className="text-base font-semibold text-ink">{formatPrice(effectivePrice(product), lang)}</span>
+            )}
+            {!sellsInVariants(product) && hasDiscount(product) && (
               <span className="text-xs text-stone line-through">{formatPrice(product.price, lang)}</span>
             )}
           </span>

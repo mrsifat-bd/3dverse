@@ -7,7 +7,8 @@ import { AnimatePresence } from 'motion/react'
 import * as m from 'motion/react-m'
 import { Loader2, Minus, Plus, Trash2, ShoppingBag, ArrowRight } from 'lucide-react'
 import { useCart } from '@/components/CartProvider'
-import { MAX_QTY, clampQty, isSkeletonLine } from '@/lib/cart'
+import { MAX_QTY, clampQty, isSkeletonLine, lineKey } from '@/lib/cart'
+import VariantLineDetails from '@/components/VariantLineDetails'
 import SkeletonLineDetails from '@/components/skeleton/SkeletonLineDetails'
 import { localDeliveryCharge } from '@/lib/delivery'
 import { formatPrice } from '@/lib/format'
@@ -76,7 +77,7 @@ export default function CartPage() {
               </m.div>
             ) : (
               <m.div
-                key={l.product_id}
+                key={lineKey(l)}
                 initial={{ opacity: 0, y: 8 }}
                 animate={{ opacity: 1, y: 0 }}
                 // Collapse on remove so the rows below slide up smoothly.
@@ -88,15 +89,16 @@ export default function CartPage() {
                 </Link>
                 <div className="min-w-0 flex-1">
                   <Link href={`/product/${l.slug}`} className="line-clamp-1 font-medium text-ink hover:text-clay">{localized(l, 'name', lang)}</Link>
+                  <VariantLineDetails line={l} compact />
                   <p className="text-sm text-stone">{money(l.price)}</p>
                 </div>
                 <div className="flex items-center gap-1.5">
-                  <button onClick={() => cart.setQty(l.product_id, l.quantity - 1)} disabled={l.quantity <= 1} className="grid h-8 w-8 place-items-center rounded-full border border-line text-ink hover:border-clay/40 disabled:opacity-40" aria-label={t('cart.decrease')}><Minus className="h-3.5 w-3.5" /></button>
-                  <QtyInput value={l.quantity} onCommit={(q) => cart.setQty(l.product_id, q)} label={t('cart.qtyInput', { name: localized(l, 'name', lang) })} />
-                  <button onClick={() => cart.setQty(l.product_id, l.quantity + 1)} disabled={l.quantity >= MAX_QTY} className="grid h-8 w-8 place-items-center rounded-full border border-line text-ink hover:border-clay/40" aria-label={t('cart.increase')}><Plus className="h-3.5 w-3.5" /></button>
+                  <button onClick={() => cart.setQty(lineKey(l), l.quantity - 1)} disabled={l.quantity <= 1} className="grid h-8 w-8 place-items-center rounded-full border border-line text-ink hover:border-clay/40 disabled:opacity-40" aria-label={t('cart.decrease')}><Minus className="h-3.5 w-3.5" /></button>
+                  <QtyInput value={l.quantity} onCommit={(q) => cart.setQty(lineKey(l), q)} label={t('cart.qtyInput', { name: localized(l, 'name', lang) })} />
+                  <button onClick={() => cart.setQty(lineKey(l), l.quantity + 1)} disabled={l.quantity >= MAX_QTY} className="grid h-8 w-8 place-items-center rounded-full border border-line text-ink hover:border-clay/40" aria-label={t('cart.increase')}><Plus className="h-3.5 w-3.5" /></button>
                 </div>
                 <div className="w-20 text-right text-sm font-semibold text-ink">{money(l.price * l.quantity)}</div>
-                <button onClick={() => cart.remove(l.product_id)} className="grid h-8 w-8 shrink-0 place-items-center rounded-full text-stone hover:bg-line/60 hover:text-destructive" aria-label={t('cart.remove', { name: localized(l, 'name', lang) })}><Trash2 className="h-4 w-4" /></button>
+                <button onClick={() => cart.remove(lineKey(l))} className="grid h-8 w-8 shrink-0 place-items-center rounded-full text-stone hover:bg-line/60 hover:text-destructive" aria-label={t('cart.remove', { name: localized(l, 'name', lang) })}><Trash2 className="h-4 w-4" /></button>
               </m.div>
             ))}
           </AnimatePresence>

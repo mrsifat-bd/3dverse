@@ -20,5 +20,6 @@ import shop from './en/shop'
 import subscribe from './en/subscribe'
 import success from './en/success'
 import track from './en/track'
+import variants from './en/variants'
 
-export default { account, auth, builder, cart, checkout, common, footer, form, gallery, home, inquiry, nav, notFound, orders, product, reviews, shop, subscribe, success, track }
+export default { account, auth, builder, cart, checkout, common, footer, form, gallery, home, inquiry, nav, notFound, orders, product, reviews, shop, subscribe, success, track, variants }

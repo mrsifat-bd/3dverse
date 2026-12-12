@@ -8,6 +8,10 @@ export function txnErrorKey(message = '') {
 export function orderErrorKey(message = '') {
   const m = String(message).toLowerCase()
   if (m.includes('rate_limited')) return 'checkout.rateLimited'
+  // Product variants (Size, Color ...) re-checked by the database at checkout.
+  if (m.includes('out of stock now') || m.includes('not offered any more') || m.includes('not available any more')
+    || m.includes('not valid any more') || m.includes('choose an option')) return 'variants.checkoutFix'
+  if (m.includes('between 1 and 1000')) return 'checkout.quantityInvalid'
   if (m.includes('invalid_quantity')) return 'checkout.quantityInvalid'
   if (m.includes('invalid_items')) return 'checkout.cartProblem'
   if (m.includes('enter your bkash')) return 'checkout.txnRequired'

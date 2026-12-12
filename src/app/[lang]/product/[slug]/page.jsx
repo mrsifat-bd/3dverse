@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation'
 import { ArrowRight, Star } from 'lucide-react'
 import { getProductBySlug, getRelatedProducts, getAllSlugs, productSeoTitle, getReviewSummary, toListProduct } from '@/lib/products'
 import { getCategoryNames } from '@/lib/categories'
-import { formatPrice, formatNumber, allImages, firstImage, hasDiscount, effectivePrice, productVideoUrl, localized, tagText } from '@/lib/format'
+import { formatPrice, formatNumber, allImages, firstImage, hasDiscount, effectivePrice, listPrice, productVideoUrl, localized, tagText } from '@/lib/format'
 import { categoryName, SITE_URL } from '@/lib/config'
 import ProductGallery from '@/components/ProductGallery'
 import ProductCard from '@/components/ProductCard'
@@ -14,6 +14,8 @@ import WishlistButton from '@/components/WishlistButton'
 import LeadTracker from '@/components/LeadTracker'
 import ProductFaq from '@/components/ProductFaq'
 import ProductReviews from '@/components/ProductReviews'
+import { VariantProvider, VariantGallery, VariantSelector, VariantPrice, VariantActions } from '@/components/variants/ProductVariants'
+import { getProductVariants, lowestPrice, isPurchasable } from '@/lib/variants'
 import { getServerT } from '@/i18n/server'
 import { alternatesFor, localizeHref, INTL_LOCALE } from '@/i18n/config'
 
@@ -39,7 +41,7 @@ export async function generateMetadata(props) {
   const image = firstImage(product)
   const name = localized(product, 'name', lang)
   const title = lang === 'bn' ? t('meta.productTitle', { name }) : productSeoTitle(product)
-  const price = formatPrice(effectivePrice(product), lang)
+  const price = formatPrice(listPrice(product), lang)
   const summary = String(localized(product, 'description', lang) || '').replace(/\s+/g, ' ').trim()
   const description = t('meta.productDescription', { name, price, summary }).slice(0, 158)
   const alt = alternatesFor(`/product/${product.slug}`, lang)
@@ -68,11 +70,14 @@ export default async function ProductPage(props) {
   const product = await getProductBySlug(params.slug)
   if (!product) notFound()
 
-  const [related, catNames, ratings] = await Promise.all([
+  const [related, catNames, ratings, variantConfig] = await Promise.all([
     getRelatedProducts(product),
     getCategoryNames(lang),
     getReviewSummary(product.id),
+    // Sold in variants (Size, Color ...)? null = a normal product, page unchanged.
+    product.variants_enabled ? getProductVariants(product.id) : null,
   ])
+  const sizes = variantConfig // shorter name in the markup below
   // Bangla where it has been entered; otherwise the official English text,
   // marked lang="en" so screen readers pronounce it correctly.
   const name = localized(product, 'name', lang)
@@ -97,7 +102,16 @@ export default async function ProductPage(props) {
     sku: product.slug,
     category: catName,
     brand: { '@type': 'Brand', name: '3D Verse BD' },
-    offers: {
+    offers: sizes ? {
+      // One price per saved variant: the range is real, never invented.
+      '@type': 'AggregateOffer',
+      lowPrice: lowestPrice(sizes),
+      highPrice: Math.max(...sizes.variants.map((v) => Number(v.price))),
+      offerCount: sizes.variants.length,
+      priceCurrency: 'BDT',
+      availability: sizes.variants.some(isPurchasable) ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
+      url: productUrl,
+    } : {
       '@type': 'Offer',
       price,
       priceCurrency: 'BDT',
@@ -144,24 +158,34 @@ export default async function ProductPage(props) {
         <span className="text-ink" lang={nameIsFallback ? 'en' : undefined}>{name}</span>
       </nav>
 
+      <VariantScope config={sizes}>
       <div className="grid gap-10 md:grid-cols-2">
-        <ProductGallery images={images} name={name} />
+        {sizes ? <VariantGallery images={images} name={name} /> : <ProductGallery images={images} name={name} />}
 
         <div>
           <Link href={`/category/${product.category}`} className="text-xs uppercase tracking-wide text-clay hover:underline">
             {catName}
           </Link>
           <h1 className="mt-2 font-display text-3xl font-semibold leading-tight text-ink" lang={nameIsFallback ? 'en' : undefined}>{name}</h1>
-          <div className="mt-4 flex flex-wrap items-baseline gap-3">
-            <p className="text-2xl font-semibold text-ink">{formatPrice(price, lang)}</p>
-            {hasDiscount(product) && (
-              <>
-                <p className="text-lg text-stone line-through">{formatPrice(product.price, lang)}</p>
-                <span className="rounded-full bg-clay px-2.5 py-0.5 text-xs font-medium text-paper">{t('product.percentOff', { n: formatNumber(product.discount_percent, lang) })}</span>
-              </>
-            )}
-          </div>
-          <p className="mt-1 text-xs text-stone">{product.in_stock ? t('product.inStock') : t('product.madeToOrderLead')}</p>
+          {sizes ? (
+            <>
+              <VariantSelector />
+              <VariantPrice />
+            </>
+          ) : (
+            <>
+              <div className="mt-4 flex flex-wrap items-baseline gap-3">
+                <p className="text-2xl font-semibold text-ink">{formatPrice(price, lang)}</p>
+                {hasDiscount(product) && (
+                  <>
+                    <p className="text-lg text-stone line-through">{formatPrice(product.price, lang)}</p>
+                    <span className="rounded-full bg-clay px-2.5 py-0.5 text-xs font-medium text-paper">{t('product.percentOff', { n: formatNumber(product.discount_percent, lang) })}</span>
+                  </>
+                )}
+              </div>
+              <p className="mt-1 text-xs text-stone">{product.in_stock ? t('product.inStock') : t('product.madeToOrderLead')}</p>
+            </>
+          )}
           {ratings.count > 0 && (
             <a href="#reviews" className="mt-2 inline-flex items-center gap-1.5 text-sm text-stone hover:text-clay">
               <span className="flex" aria-hidden="true">
@@ -183,11 +207,17 @@ export default async function ProductPage(props) {
           )}
 
           <div className="mt-8 space-y-3">
-            <AddToCartButton product={product} full />
-            <div className="flex gap-3">
-              <BuyNowButton product={product} full />
-              <WishlistButton productId={product.id} variant="inline" />
-            </div>
+            {sizes ? (
+              <VariantActions product={product} wishlist={<WishlistButton productId={product.id} variant="inline" />} />
+            ) : (
+              <>
+                <AddToCartButton product={product} full />
+                <div className="flex gap-3">
+                  <BuyNowButton product={product} full />
+                  <WishlistButton productId={product.id} variant="inline" />
+                </div>
+              </>
+            )}
             <div className="flex items-center justify-between pt-1">
               <LikeButton productId={product.id} />
               <span className="text-xs font-medium text-clay">{t('product.paymentShort')}</span>
@@ -218,6 +248,8 @@ export default async function ProductPage(props) {
         </div>
       </div>
 
+      </VariantScope>
+
       <ProductFaq faqs={product.faqs} />
 
       <ProductReviews productId={product.id} />
@@ -235,4 +267,10 @@ export default async function ProductPage(props) {
       )}
     </div>
   );
+}
+
+// Wraps the gallery + buy box in the variant selection only when the product
+// is sold in variants; a normal product renders exactly as before.
+function VariantScope({ config, children }) {
+  return config ? <VariantProvider config={config}>{children}</VariantProvider> : children
 }

@@ -11,6 +11,7 @@ import {
 } from '@/lib/orders'
 import { customerEvent, courierLabel } from '@/lib/orderTimeline'
 import { formatPrice, formatDate, formatNumber, localized } from '@/lib/format'
+import { optionLines } from '@/lib/variants'
 import { fade, dialog } from '@/lib/motion'
 import { Button } from '@/components/ui/button'
 
@@ -126,7 +127,13 @@ export default function MyOrdersPage() {
                             <p className="mt-1 text-ink">{o.customer_name} · {o.customer_phone}</p>
                             <p className="text-stone">{o.customer_address}</p>
                           </div>
-                          {(o.items || []).filter((i) => Array.isArray(i.details) && i.details.length).map((i, k) => (
+                          {(o.items || []).filter((i) => i.variant_id && Array.isArray(i.options) && i.options.length).map((i, k) => (
+                            <p key={'v' + k} className="rounded-xl border border-line p-3 text-xs text-stone" data-testid="order-variant">
+                              <span className="block text-sm text-ink">{localized(i, 'name', lang)} ×{formatNumber(i.qty, lang)}</span>
+                              {optionLines(i.options, lang).join(' · ')} · {formatPrice(i.unit_price, lang)}
+                            </p>
+                          ))}
+                          {(o.items || []).filter((i) => !i.variant_id && Array.isArray(i.details) && i.details.length).map((i, k) => (
                             <details key={k} className="rounded-xl border border-line p-3 text-xs text-stone">
                               <summary className="cursor-pointer text-sm text-ink">{localized(i, 'name', lang)}</summary>
                               <ul className="mt-2 space-y-0.5">{i.details.map((d, n) => <li key={n}>{d}</li>)}</ul>

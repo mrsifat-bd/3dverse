@@ -68,6 +68,13 @@ export function effectivePrice(product) {
   return Math.round(price * (1 - pct / 100))
 }
 
+// Products sold in variants (Size, Color ...) show "From" the lowest variant
+// price on cards and sort by it. Every other product: exactly effectivePrice.
+export const sellsInVariants = (product) => Boolean(product?.variants_enabled && Number(product?.variant_price_from) > 0)
+export function listPrice(product) {
+  return sellsInVariants(product) ? Number(product.variant_price_from) : effectivePrice(product)
+}
+
 // Returns a product's OWN valid video URL, or null.
 // A video CTA must show only when THIS product has a real link — never a
 // shared/global or another product's fallback. Rejects null, empty string,
