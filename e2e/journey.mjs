@@ -32,7 +32,8 @@ async function go(p, g, wait = 450) {
   await p.evaluate((g) => {
     const el = document.querySelector('[data-testid=journey]')
     const r = el.getBoundingClientRect()
-    window.scrollTo(0, r.top + scrollY + g * (r.height - innerHeight))
+    // 'instant' bypasses the site's smooth scrolling so every check sees the final position.
+    window.scrollTo({ top: r.top + scrollY + g * (r.height - innerHeight), behavior: 'instant' })
   }, g)
   await p.waitForTimeout(wait)
 }
