@@ -2,10 +2,10 @@ import Link from '@/components/LocalizedLink'
 import Image from 'next/image'
 import {
   ArrowRight, Stethoscope, GraduationCap, Gift, Boxes,
-  ClipboardCheck, PenTool, Printer, Sparkles, ShieldCheck, Truck,
-  BadgeCheck, Crosshair, Lightbulb, Heart,
+  PenTool, BadgeCheck, Crosshair, Lightbulb, Heart,
 } from 'lucide-react'
 import SocialLinks from '@/components/SocialLinks'
+import ProcessJourney from '@/components/journey/ProcessJourney'
 import { FadeIn } from '@/components/Motion'
 import { getSettings } from '@/lib/settings'
 import { getServerT, getContent } from '@/i18n/server'
@@ -19,7 +19,6 @@ export async function generateMetadata(props) {
 
 // Icons only; every word comes from the dictionary (content/<lang>/about).
 const WHAT_ICONS = [Stethoscope, GraduationCap, Gift, Boxes]
-const PROCESS_ICONS = [ClipboardCheck, PenTool, Printer, Sparkles, ShieldCheck, Truck]
 const VALUE_ICONS = [BadgeCheck, Crosshair, Lightbulb, PenTool, Heart]
 
 // The people behind 3D Verse. To add a real photo later: upload it to
@@ -102,28 +101,15 @@ export default async function AboutPage(props) {
         </div>
       </section>
 
-      {/* Our process */}
-      <section className="mx-auto mt-16 max-w-5xl">
+      {/* Our process: scroll-driven 3D journey (text stays readable without it) */}
+      <section className="mx-auto mt-16 max-w-6xl" aria-labelledby="journey-title">
         <div className="mx-auto max-w-3xl">
-          <h2 className="font-display text-2xl font-semibold text-ink">{c.processTitle}</h2>
-          <p className="mt-2 text-sm leading-relaxed text-stone">{c.process.map((p) => p.title).join(' → ')}</p>
+          <span className="text-xs uppercase tracking-wide text-clay">{c.journey.eyebrow}</span>
+          <h2 id="journey-title" className="mt-2 font-display text-2xl font-semibold text-ink">{c.journey.title}</h2>
+          <p className="mt-2 text-sm leading-relaxed text-stone">{c.journey.intro}</p>
         </div>
-        <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {c.process.map(({ title, body }, i) => {
-            const Icon = PROCESS_ICONS[i] || Truck
-            const n = String(i + 1).padStart(2, '0')
-            return (
-              <div key={n} className="relative rounded-2xl border border-line bg-paper p-6 transition duration-200 hover:-translate-y-0.5 hover:border-clay/40 hover:shadow-md hover:shadow-black/5">
-                <span aria-hidden="true" className="pointer-events-none absolute right-5 top-4 font-display text-3xl font-semibold text-line">{n}</span>
-                <span className="grid h-11 w-11 place-items-center rounded-xl bg-clay/10 text-clay">
-                  <Icon className="h-5 w-5" />
-                </span>
-                <h3 className="mt-4 font-display text-lg font-semibold text-ink">{title}</h3>
-                <p className="mt-1 text-sm leading-relaxed text-stone">{body}</p>
-              </div>
-            )
-          })}
-        </div>
+        <ProcessJourney steps={c.process} text={c.journey} lang={lang} />
+        <p className="mt-3 text-center text-[11px] text-stone">{c.journey.credit}</p>
       </section>
 
       {/* Brand values */}

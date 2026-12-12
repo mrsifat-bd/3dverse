@@ -1,7 +1,8 @@
 3D Verse BD — Interactive Skeleton Builder: 3D model credit and licence
 =======================================================================
 
-Files: /models/skeleton-hi.glb, /models/skeleton-lo.glb, /models/skeleton-front.webp
+Files: /models/skeleton-hi.glb, /models/skeleton-lo.glb, /models/skeleton-front.webp,
+       /models/journey-skull.glb, /models/journey-skull-lo.glb
 
 These files are an adaptation of:
 
@@ -20,6 +21,9 @@ Changes made by 3D Verse BD (November 2026):
   - Teeth were merged into the maxillae and the mandible; hand bones and foot
     bones were merged into one object per side; objects were renamed.
   - Meshes were simplified (decimated), quantised and compressed (meshopt).
+  - journey-skull*.glb (December 2026): the skull bones only (cranial bones,
+    maxillae, mandible, facial context), merged into one mesh, scaled to a
+    height of 1, simplified to about 9,000 (and 4,500) triangles.
 
 Licence of these adapted files:
   Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0)
