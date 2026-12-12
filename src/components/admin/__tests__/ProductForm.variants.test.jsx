@@ -46,7 +46,7 @@ describe('Admin product form: Product Variants', () => {
     const ed = await screen.findByTestId('variants-editor')
     const rows = within(ed).getAllByTestId('variant-row')
     fireEvent.click(within(rows[0]).getByRole('switch'))
-    expect(await within(ed).findByText('Add a price before switching this on.')).toBeTruthy()
+    expect(await within(ed).findByText('Add a price, or switch this combination off.')).toBeTruthy()
     fireEvent.submit(ed.closest('form'))
     expect((await screen.findAllByText('Please fix the Product Variants section first.')).length).toBeGreaterThan(0)
     expect(updateProduct).not.toHaveBeenCalled()
@@ -92,5 +92,54 @@ describe('Admin product form: Product Variants', () => {
     fireEvent.submit(ed.closest('form'))
     expect((await screen.findAllByText(/The product was saved, but the variants were not: The combination "24 cm" is listed twice/)).length).toBeGreaterThan(0)
     expect(push).not.toHaveBeenCalled()
+  })
+  it('new combinations start switched on and are filled with the next value; Add all adds the rest', async () => {
+    dbState = { enabled: true, groups: [{ id: 'g1', name: 'Size', name_bn: '', values: [{ id: 'v24', value: '24 cm' }, { id: 'v34', value: '34 cm' }, { id: 'v44', value: '44 cm' }] }], variants: [] }
+    render(<ProductForm initial={MINI} />)
+    const ed = await screen.findByTestId('variants-editor')
+    fireEvent.click(within(ed).getByRole('button', { name: /^Add combination/ }))
+    let rows = within(ed).getAllByTestId('variant-row')
+    expect(rows[0].querySelector('select').value).toBe('v24')
+    expect(within(rows[0]).getByRole('switch').getAttribute('aria-checked')).toBe('true')
+    expect(within(rows[0]).getByText('Add a price, or switch this combination off.')).toBeTruthy()
+    fireEvent.click(within(ed).getByRole('button', { name: 'Add all 2 combinations' }))
+    rows = within(ed).getAllByTestId('variant-row')
+    expect(rows.map((r) => r.querySelector('select').value)).toEqual(['v24', 'v34', 'v44'])
+    expect(within(ed).queryByRole('button', { name: /Add all/ })).toBeNull()
+  })
+  it('the first sellable combination is the Default; Make default moves another one to the top', async () => {
+    dbState.enabled = true
+    dbState.variants = [
+      { id: 'c24', price: 700, availability: 'in_stock', active: true, values: ['v24'], ordered: false },
+      { id: 'c34', price: 1200, availability: 'in_stock', active: true, values: ['v34'], ordered: false },
+    ]
+    render(<ProductForm initial={MINI} />)
+    const ed = await screen.findByTestId('variants-editor')
+    let rows = within(ed).getAllByTestId('variant-row')
+    expect(rows[0].getAttribute('data-default')).toBe('true')
+    expect(within(rows[0]).queryByRole('button', { name: /Make default/ })).toBeNull()
+    fireEvent.click(within(rows[1]).getByRole('button', { name: /Make default/ }))
+    rows = within(ed).getAllByTestId('variant-row')
+    expect(rows[0].querySelector('#price-c34')).toBeTruthy()
+    expect(rows[0].getAttribute('data-default')).toBe('true')
+    fireEvent.submit(ed.closest('form'))
+    await waitFor(() => expect(saveVariants).toHaveBeenCalledTimes(1))
+    expect(toPayload(saveVariants.mock.calls[0][1]).variants.map((v) => v.id)).toEqual(['c34', 'c24'])
+  })
+  it('a new option starts with empty names (nothing the admin did not type)', async () => {
+    dbState = { enabled: false, groups: [], variants: [] }
+    render(<ProductForm initial={MINI} />)
+    const ed = await screen.findByTestId('variants-editor')
+    fireEvent.click(within(ed).getByRole('button', { name: /Add option/ }))
+    expect(within(ed).getByLabelText('Option name').value).toBe('')
+    expect(within(ed).getByLabelText('Name in Bangla (optional)').value).toBe('')
+  })
+  it('a combination can reuse one of the product photos', async () => {
+    render(<ProductForm initial={{ ...MINI, image_url: ['https://x.test/a.webp', 'https://x.test/b.webp'] }} />)
+    const ed = await screen.findByTestId('variants-editor')
+    const rows = within(ed).getAllByTestId('variant-row')
+    fireEvent.click(within(rows[1]).getByRole('button', { name: 'Use product photo 2 for 34 cm' }))
+    expect(within(rows[1]).getByRole('button', { name: 'Use product photo 2 for 34 cm' }).getAttribute('aria-pressed')).toBe('true')
+    expect(within(rows[1]).getByRole('button', { name: /Remove photo/ })).toBeTruthy()
   })
 })

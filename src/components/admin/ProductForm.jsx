@@ -229,7 +229,10 @@ export default function ProductForm({ initial }) {
       const v = validateVariants(variants)
       if (v.form.length || Object.keys(v.rows).length) {
         setError('Please fix the Product Variants section first.')
-        document.getElementById('variants-title')?.scrollIntoView?.({ block: 'start', behavior: 'smooth' })
+        // Take the admin straight to the first combination that needs attention.
+        const target = document.querySelector('[data-testid="variant-row"][data-problem="true"]') || document.getElementById('variants-title')
+        target?.scrollIntoView?.({ block: 'center', behavior: 'smooth' })
+        target?.querySelector?.('input[aria-invalid="true"]')?.focus?.({ preventScroll: true })
         return
       }
     }
@@ -507,7 +510,7 @@ export default function ProductForm({ initial }) {
       </div>
 
       {variantsStatus === 'ready' && variants && (
-        <ProductVariantsEditor value={variants} onChange={(v) => { setVariants(v); setError((e) => (e === 'Please fix the Product Variants section first.' ? '' : e)) }} basePrice={form.price} />
+        <ProductVariantsEditor value={variants} onChange={(v) => { setVariants(v); setError((e) => (e === 'Please fix the Product Variants section first.' ? '' : e)) }} basePrice={form.price} productImages={images} />
       )}
       {variantsStatus === 'loading' && initial?.id && (
         <p className="flex items-center gap-2 border-t border-line pt-6 text-xs text-stone"><Loader2 className="h-4 w-4 animate-spin" /> Loading variants…</p>
