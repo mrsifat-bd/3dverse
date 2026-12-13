@@ -229,10 +229,171 @@
   0%, 100% { transform: translate3d(0, 0, 0) rotate(-2deg); }
   50% { transform: translate3d(0, -12px, 0) rotate(2deg); }
 }
-.hero-anim[data-paused] .hero-orb,
-.hero-anim[data-paused] .hero-float { animation-play-state: paused; }
+.hero-anim[data-paused] *,
+.hero-anim[data-paused] *::after { animation-play-state: paused !important; }
 @media (prefers-reduced-motion: reduce) {
   .hero-orb, .hero-float { animation: none !important; }
+}
+
+/* 3D logo: Design (outline draws) → Print (layers build up) → Deliver (depth,
+   light sweep, products pop out). HeroPanel only switches [data-phase]. */
+@property --layer { syntax: '<integer>'; initial-value: 0; inherits: false; }
+.hl-spot { background: radial-gradient(380px circle at var(--gx, 50%) var(--gy, 40%), rgb(var(--clay) / 0.11), transparent 62%); }
+.hl-plate {
+  background-image:
+    linear-gradient(rgb(var(--line)) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(var(--line)) 1px, transparent 1px);
+  background-size: 30px 30px;
+  background-position: center bottom;
+  transform: perspective(420px) rotateX(60deg);
+  transform-origin: bottom;
+  -webkit-mask-image: linear-gradient(to top, #000 10%, transparent 90%);
+          mask-image: linear-gradient(to top, #000 10%, transparent 90%);
+  opacity: 0.75;
+}
+.hl-stage { perspective: 900px; }
+.hl-sway { transform-style: preserve-3d; animation: hl-sway 8s ease-in-out infinite; will-change: transform; }
+@keyframes hl-sway {
+  0%, 100% { transform: rotateY(-18deg) rotateX(7deg) translateY(0); }
+  50% { transform: rotateY(18deg) rotateX(-3deg) translateY(-8px); }
+}
+.hl-obj {
+  transform-style: preserve-3d;
+  transform: rotateX(var(--tx, 0deg)) rotateY(var(--ty, 0deg));
+  transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.hl-ext {
+  transform: translateZ(calc(var(--z) * -2.6px));
+  fill: rgb(var(--clay-dark));
+  filter: brightness(calc(1 - var(--z) * 0.05));
+  transition: opacity 0.5s;
+}
+.hl-face { transform: translateZ(0.5px); }
+.hl-fill path { fill: rgb(var(--ink)); }
+.hl-fill, .hl-lines { transition: opacity 0.5s; }
+.hl-lines { opacity: 0; }
+.hl-wire path {
+  fill: none; stroke: rgb(var(--clay)); stroke-width: 2.5;
+  vector-effect: non-scaling-stroke; stroke-linejoin: round;
+  stroke-dasharray: 1; stroke-dashoffset: 0;
+  transition: opacity 0.5s;
+}
+.hl-shine { transform: translateX(0); }
+.hl-nozzle { opacity: 0; transition: opacity 0.3s; }
+.hl-nozzle-line {
+  position: absolute; inset-inline: 0; top: -1px; height: 2px; border-radius: 2px;
+  background: linear-gradient(90deg, transparent, rgb(var(--clay)), transparent);
+  box-shadow: 0 0 12px 2px rgb(var(--clay) / 0.55);
+}
+.hl-nozzle-head {
+  position: absolute; top: -9px; left: 0; width: 12px; height: 8px; border-radius: 2px 2px 4px 4px;
+  background: rgb(var(--clay)); box-shadow: 0 0 10px rgb(var(--clay) / 0.8);
+  animation: hl-head 0.55s ease-in-out infinite alternate;
+}
+@keyframes hl-head { from { transform: translateX(0); } to { transform: translateX(calc(7.05rem + 0.75rem)); } }
+@media (min-width: 640px) { @keyframes hl-head { from { transform: translateX(0); } to { transform: translateX(calc(9.7rem + 0.75rem)); } } }
+.hl-counter { opacity: 0; transform: translateY(-4px); transition: opacity 0.3s, transform 0.3s; }
+.hl-count { counter-reset: layer var(--layer); --layer: 240; }
+.hl-count::after { content: counter(layer); }
+.hl-total::after { content: '240'; }
+:lang(bn) .hl-count::after { content: counter(layer, bengali); }
+:lang(bn) .hl-total::after { content: '২৪০'; }
+
+/* Design */
+.hl-card[data-phase="0"] .hl-fill,
+.hl-card[data-phase="0"] .hl-ext { opacity: 0; }
+.hl-card[data-phase="0"] .hl-wire path {
+  animation: hl-draw 2.3s cubic-bezier(0.65, 0, 0.35, 1) both;
+  animation-delay: calc(var(--i) * 0.11s);
+}
+@keyframes hl-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+/* Print */
+.hl-card[data-phase="1"] .hl-wire path { opacity: 0.4; }
+.hl-card[data-phase="1"] .hl-fill,
+.hl-card[data-phase="1"] .hl-ext { animation: hl-print 2.8s steps(24, end) both; }
+.hl-card[data-phase="1"] .hl-lines { opacity: 1; }
+.hl-card[data-phase="1"] .hl-nozzle { opacity: 1; animation: hl-nozzle 2.8s steps(24, end) both; }
+.hl-card[data-phase="1"] .hl-counter { opacity: 1; transform: none; }
+.hl-card[data-phase="1"] .hl-count { animation: hl-count 2.8s steps(24, end) both; }
+@keyframes hl-print { from { clip-path: inset(100% -20% 0 -20%); } to { clip-path: inset(0 -20% 0 -20%); } }
+@keyframes hl-nozzle { from { bottom: 0; } to { bottom: 100%; } }
+@keyframes hl-count { from { --layer: 0; } to { --layer: 240; } }
+/* Deliver */
+.hl-card[data-phase="2"] .hl-wire path { opacity: 0; }
+.hl-card[data-phase="2"] .hl-stage { animation: hl-bump 0.9s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+.hl-card[data-phase="2"] .hl-shine { animation: hl-shine 1.4s 0.3s cubic-bezier(0.4, 0, 0.2, 1) both; }
+@keyframes hl-bump { 0% { transform: scale(0.96); } 40% { transform: scale(1.06); } 100% { transform: scale(1); } }
+@keyframes hl-shine { from { transform: translateX(0); } to { transform: translateX(1200px); } }
+
+/* Product pop-outs (Deliver) */
+.hl-pop {
+  opacity: 0; pointer-events: none;
+  transform: translate(var(--fx), var(--fy)) scale(0.3) rotate(0deg);
+  transition: opacity 0.35s, transform 0.7s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.hl-pop-0 { left: -3.6rem; top: 8%; --fx: 2.5rem; --fy: 1rem; --r: -8deg; }
+.hl-pop-1 { right: -3.6rem; top: -6%; --fx: -2.5rem; --fy: 1.5rem; --r: 7deg; }
+.hl-pop-2 { right: -3.2rem; bottom: -2%; --fx: -2.5rem; --fy: -1rem; --r: -5deg; }
+@media (min-width: 640px) {
+  .hl-pop-0 { left: -5.6rem; }
+  .hl-pop-1 { right: -5.4rem; }
+  .hl-pop-2 { right: -5rem; }
+}
+.hl-card[data-phase="2"] .hl-pop {
+  opacity: 1; pointer-events: auto;
+  transform: translate(0, 0) scale(1) rotate(var(--r));
+}
+.hl-card[data-phase="2"] .hl-pop-0 { transition-delay: 0.25s; }
+.hl-card[data-phase="2"] .hl-pop-1 { transition-delay: 0.38s; }
+.hl-card[data-phase="2"] .hl-pop-2 { transition-delay: 0.51s; }
+.hl-card .hl-pop:hover { transform: scale(1.12) rotate(0deg); z-index: 2; }
+
+@media (prefers-reduced-motion: reduce) {
+  .hl-sway, .hl-stage, .hl-shine, .hl-nozzle-head, .hl-fill, .hl-ext, .hl-wire path { animation: none !important; }
+  .hl-obj { transform: rotateY(-14deg) rotateX(6deg) !important; transition: none; }
+  .hl-fill, .hl-ext { opacity: 1 !important; clip-path: none !important; }
+  .hl-wire path, .hl-lines, .hl-nozzle, .hl-counter { opacity: 0 !important; }
+  .hl-pop { transition: none !important; }
+}
+
+/* Hero copy: words rise in, "Bangladesh" gets a hand-drawn underline. */
+.hero-word {
+  display: inline-block;
+  animation: hero-word 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: calc(var(--i) * 60ms + 60ms);
+}
+@keyframes hero-word {
+  from { opacity: 0.01; transform: translate3d(0, 0.4em, 0); filter: blur(5px); }
+  to { opacity: 1; transform: none; filter: none; }
+}
+.hero-mark { position: relative; white-space: nowrap; }
+.hero-underline {
+  position: absolute; left: -2%; right: -2%; bottom: -0.16em; width: 104%; height: 0.32em;
+  overflow: visible; pointer-events: none;
+}
+.hero-underline path {
+  fill: none; stroke: rgb(var(--clay)); stroke-width: 4; stroke-linecap: round;
+  stroke-dasharray: 1; stroke-dashoffset: 1;
+  animation: hl-draw 0.9s cubic-bezier(0.65, 0, 0.35, 1) 0.8s forwards;
+}
+.hero-cta { position: relative; overflow: hidden; isolation: isolate; }
+.hero-cta::after {
+  content: ''; position: absolute; inset: 0; z-index: -1;
+  background: linear-gradient(110deg, transparent 30%, rgb(255 255 255 / 0.35) 50%, transparent 70%);
+  transform: translateX(-120%);
+}
+.hero-cta:hover::after { transform: translateX(120%); transition: transform 0.7s ease; }
+.hero-ping { position: relative; }
+.hero-ping::after {
+  content: ''; position: absolute; inset: -3px; border-radius: 9999px;
+  border: 2px solid #25d366; opacity: 0;
+  animation: hero-ping 2.6s ease-out 1.5s infinite;
+}
+@keyframes hero-ping { 0% { transform: scale(0.7); opacity: 0.8; } 70%, 100% { transform: scale(1.7); opacity: 0; } }
+.hero-trust > li { animation: enter 0.5s var(--ease-out) both; animation-delay: calc(0.55s + var(--i) * 70ms); }
+@media (prefers-reduced-motion: reduce) {
+  .hero-word, .hero-trust > li, .hero-ping::after { animation: none !important; }
+  .hero-underline path { animation: none !important; stroke-dashoffset: 0; }
 }
 
 /* Long sections below the fold: let the browser skip their layout and paint

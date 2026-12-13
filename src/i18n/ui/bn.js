@@ -9,7 +9,7 @@ import common from './bn/common'
 import footer from './bn/footer'
 import form from './bn/form'
 import gallery from './bn/gallery'
-import home from './bn/home'
+import hero from './bn/hero'
 import inquiry from './bn/inquiry'
 import nav from './bn/nav'
 import notFound from './bn/notFound'
@@ -22,4 +22,4 @@ import success from './bn/success'
 import track from './bn/track'
 import variants from './bn/variants'
 
-export default { account, auth, builder, cart, checkout, common, footer, form, gallery, home, inquiry, nav, notFound, orders, product, reviews, shop, subscribe, success, track, variants }
+export default { account, auth, builder, cart, checkout, common, footer, form, gallery, hero, inquiry, nav, notFound, orders, product, reviews, shop, subscribe, success, track, variants }

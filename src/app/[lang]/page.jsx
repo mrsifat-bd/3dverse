@@ -1,5 +1,5 @@
 import Link from '@/components/LocalizedLink'
-import { ArrowRight } from 'lucide-react'
+import { ArrowRight, Truck, Banknote, RotateCcw, Briefcase } from 'lucide-react'
 import CategoryIcon from '@/components/CategoryIcon'
 import { categoryStyle } from '@/lib/categoryIcons'
 import { SITE_URL } from '@/lib/config'
@@ -14,6 +14,8 @@ import { getSettings } from '@/lib/settings'
 import ProductGrid from '@/components/ProductGrid'
 import SocialLinks from '@/components/SocialLinks'
 import HeroPanel from '@/components/HeroPanel'
+import HeroHeadline from '@/components/hero/HeroHeadline'
+import CountUp from '@/components/hero/CountUp'
 import { IconWhatsapp } from '@/components/icons'
 import { FadeIn, Stagger, StaggerItem } from '@/components/Motion'
 import JourneySection from '@/components/journey/JourneySection'
@@ -37,6 +39,11 @@ export default async function Home(props) {
   const about = getContent(lang, 'about')
   const [featured, s, cats] = await Promise.all([getFeaturedProducts(8), getSettings(), getPublicCategories()])
   const catNames = Object.fromEntries(cats.map((c) => [c.slug, localized(c, 'name', lang)]))
+  // Three real products that pop out of the hero logo on "Deliver".
+  const heroProducts = featured
+    .map((p) => ({ name: localized(p, 'name', lang), href: `/product/${p.slug}`, image: Array.isArray(p.image_url) ? p.image_url[0] : p.image_url }))
+    .filter((p) => p.image)
+    .slice(0, 3)
   const CATEGORY_CARDS = [
     { name: t('home.popularTitle'), blurb: t('home.popularBlurb'), href: '/shop?popular=1', slug: 'popular', featured: true },
     ...nonEmptyCategories(cats).map((c) => ({
@@ -91,28 +98,58 @@ export default async function Home(props) {
       {/* Hero */}
       <section className="border-b border-line">
         <div className="container grid items-center gap-10 py-16 md:grid-cols-2 md:py-24">
-          <FadeIn onLoad>
-            <h1 className="font-display text-4xl font-semibold leading-tight text-ink sm:text-5xl">
-              {localized(s, 'hero_headline', lang)}
-            </h1>
-            <p className="mt-5 max-w-md text-base leading-relaxed text-stone">
-              {localized(s, 'hero_subtext', lang)}
-            </p>
-            <div className="mt-8 flex flex-wrap gap-3">
-              <Link href="/shop" className="btn-primary">{t('cart.browse')} <ArrowRight className="h-4 w-4" /></Link>
-              <a href={`https://wa.me/${s.whatsapp_number}`} target="_blank" rel="noopener noreferrer" className="btn-ghost">
-                <IconWhatsapp className="h-4 w-4" /> {t('home.chat')}
-              </a>
-            </div>
-            <SocialLinks className="mt-8" />
-          </FadeIn>
+          <div>
+            <HeroHeadline
+              text={localized(s, 'hero_headline', lang)}
+              className="font-display text-4xl font-semibold leading-tight text-ink sm:text-5xl"
+            />
+            <FadeIn onLoad delay={0.35}>
+              <p className="mt-5 max-w-md text-base leading-relaxed text-stone">
+                {localized(s, 'hero_subtext', lang)}
+              </p>
+              <div className="mt-8 flex flex-wrap gap-3">
+                <Link href="/shop" className="btn-primary hero-cta">{t('cart.browse')} <ArrowRight className="h-4 w-4" /></Link>
+                <a href={`https://wa.me/${s.whatsapp_number}`} target="_blank" rel="noopener noreferrer" className="btn-ghost">
+                  <span className="hero-ping"><IconWhatsapp className="h-4 w-4" /></span> {t('home.chat')}
+                </a>
+              </div>
+            </FadeIn>
+            <ul data-testid="hero-trust" className="hero-trust mt-7 grid max-w-sm grid-cols-2 gap-x-4 gap-y-2.5 text-sm text-ink">
+              {[
+                { Icon: Truck, label: t('home.trustDistricts') },
+                { Icon: Banknote, label: t('home.trustCod') },
+                { Icon: RotateCcw, label: t('home.trustReturns'), href: '/refund-policy' },
+                { Icon: IconWhatsapp, label: t('home.trustWhatsapp') },
+              ].map(({ Icon, label, href }, i) => (
+                <li key={label} className="flex items-center gap-2" style={{ '--i': i }}>
+                  <Icon className="h-4 w-4 shrink-0 text-clay" />
+                  {href ? <Link href={href} className="hover:text-clay hover:underline">{label}</Link> : label}
+                </li>
+              ))}
+            </ul>
+            <FadeIn onLoad delay={0.85}>
+              <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-3">
+                <p className="flex items-baseline gap-2">
+                  <span className="font-display text-2xl font-semibold text-ink"><CountUp to={5000} suffix="+" lang={lang} /></span>
+                  <span className="text-sm text-stone">{t('home.statPrinted')}</span>
+                </p>
+                <a
+                  href={`https://wa.me/${s.whatsapp_number}?text=${encodeURIComponent(t('home.b2bMessage'))}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  data-testid="hero-b2b"
+                  className="group inline-flex items-center gap-2 rounded-full border border-clay/30 bg-clay/10 px-3.5 py-1.5 text-sm font-medium text-clay transition-colors hover:bg-clay/15"
+                >
+                  <Briefcase className="h-4 w-4" /> {t('home.b2b')}
+                  <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
+                </a>
+              </div>
+              <SocialLinks className="mt-6" />
+            </FadeIn>
+          </div>
 
           <FadeIn onLoad delay={0.08} className="relative">
-            <HeroPanel />
-            <div className="absolute -bottom-5 -left-5 hidden rounded-2xl border border-line bg-cream px-5 py-4 shadow-lg shadow-black/5 sm:block">
-              <p className="font-display text-2xl font-semibold text-ink">{formatNumber(100, lang)}%</p>
-              <p className="text-xs text-stone">{t('product.madeToOrder')}</p>
-            </div>
+            <HeroPanel products={heroProducts} />
           </FadeIn>
         </div>
       </section>

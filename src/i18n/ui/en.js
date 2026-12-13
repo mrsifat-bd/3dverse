@@ -9,7 +9,7 @@ import common from './en/common'
 import footer from './en/footer'
 import form from './en/form'
 import gallery from './en/gallery'
-import home from './en/home'
+import hero from './en/hero'
 import inquiry from './en/inquiry'
 import nav from './en/nav'
 import notFound from './en/notFound'
@@ -22,4 +22,4 @@ import success from './en/success'
 import track from './en/track'
 import variants from './en/variants'
 
-export default { account, auth, builder, cart, checkout, common, footer, form, gallery, home, inquiry, nav, notFound, orders, product, reviews, shop, subscribe, success, track, variants }
+export default { account, auth, builder, cart, checkout, common, footer, form, gallery, hero, inquiry, nav, notFound, orders, product, reviews, shop, subscribe, success, track, variants }

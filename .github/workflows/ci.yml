@@ -84,6 +84,7 @@ jobs:
           node e2e/categories.mjs
           node e2e/variants.mjs
           node e2e/journey.mjs
+          node e2e/hero.mjs
           pkill -f "next start" || true
           pkill -f next-server || true
       - name: Orders, admin and skeleton builder (fake backend build)
