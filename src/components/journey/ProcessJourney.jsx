@@ -1,7 +1,7 @@
 'use client'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import dynamic from 'next/dynamic'
-import { m, useMotionValueEvent, useReducedMotion, useScroll, useTransform } from 'motion/react'
+import { m, useMotionValueEvent, useReducedMotion, useScroll, useSpring, useTransform } from 'motion/react'
 import { ArrowRight, ClipboardCheck, PenTool, Printer, Sparkles, ShieldCheck, Truck, Loader2, MousePointer2 } from 'lucide-react'
 import Link from '@/components/LocalizedLink'
 import { cn } from '@/lib/utils'
@@ -56,6 +56,9 @@ function ScrollJourney({ steps, text, lang, mode, setMode, quality, mobile }) {
   const section = useRef(null)
   const blocks = useRef([])
   const { scrollYProgress } = useScroll({ target: section, offset: ['start start', 'end end'] })
+  // The 3D follows a softly damped copy of the scroll position, so wheel
+  // steps and flicks become one smooth movement (the text stays exact).
+  const smoothProgress = useSpring(scrollYProgress, { stiffness: 140, damping: 32, mass: 0.6, restDelta: 0.0002 })
   const [active, setActive] = useState(0)
   useMotionValueEvent(scrollYProgress, 'change', (g) => {
     const i = stepOf(g).index
@@ -87,7 +90,7 @@ function ScrollJourney({ steps, text, lang, mode, setMode, quality, mobile }) {
       <div className="sticky top-16 z-10 h-[44svh] overflow-hidden rounded-t-3xl bg-[#14120f] md:top-20 md:h-[calc(100svh-6rem)] md:rounded-l-3xl md:rounded-tr-none">
         <div className="absolute inset-0" data-testid="journey-stage" data-mode={show3d ? (ready ? '3d' : 'loading') : mode === 'static' ? 'static' : 'poster'}>
           {show3d && (
-            <JourneyCanvas progress={scrollYProgress} active={active} quality={quality} mobile={mobile} onReady={onReady} onError={onError} />
+            <JourneyCanvas progress={smoothProgress} active={active} quality={quality} mobile={mobile} onReady={onReady} onError={onError} />
           )}
           {(!show3d || !ready) && <StepIllustration index={active} lang={lang} />}
           {show3d && !ready && (

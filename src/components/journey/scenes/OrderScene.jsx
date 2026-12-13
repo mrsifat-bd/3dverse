@@ -45,7 +45,7 @@ export default function OrderScene({ index, progress, skull }) {
     }
   }, [])
   const mats = useMemo(() => ({
-    silhouette: new THREE.MeshStandardMaterial({ color: '#3a332b', roughness: 0.85, metalness: 0.1, emissive: C.clay, emissiveIntensity: 0.06 }),
+    silhouette: new THREE.MeshStandardMaterial({ color: '#c9b99d', roughness: 0.5, metalness: 0.0, emissive: C.clay, emissiveIntensity: 0.0 }),
     card: new THREE.MeshStandardMaterial({ color: '#25211c', roughness: 0.55, metalness: 0.25 }),
     edge: new THREE.MeshBasicMaterial({ color: C.clay, transparent: true, opacity: 0.55 }),
     header: new THREE.MeshStandardMaterial({ color: C.clay, emissive: C.clay, emissiveIntensity: 0.35 }),
@@ -69,7 +69,7 @@ export default function OrderScene({ index, progress, skull }) {
     product.current.position.set(lerp(-0.55, 0, out), lerp(-0.25, 0, inP), lerp(0, 0, out))
     product.current.scale.setScalar(lerp(0.72, 1, out))
     product.current.rotation.y = lerp(0.5, 0.15, inP) - out * 0.85
-    mats.silhouette.emissiveIntensity = 0.06 + 0.2 * sr(p, 0.62, 0.8) * (1 - out)
+    mats.silhouette.emissiveIntensity = 0.12 * sr(p, 0.62, 0.8) * (1 - out)
 
     // Card slides in, then folds into the product.
     const cardIn = sr(p, 0.12, 0.35)

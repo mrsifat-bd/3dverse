@@ -9,8 +9,8 @@ import { clamp01 } from './timeline'
 export const C = {
   clay: new THREE.Color('#c96a40'),
   clayLight: new THREE.Color('#f0a57c'),
-  bone: new THREE.Color('#e8e0d0'),
-  raw: new THREE.Color('#d9cdb6'),
+  bone: new THREE.Color('#e2d5bd'),
+  raw: new THREE.Color('#d6c6a8'),
   steel: new THREE.Color('#8d939b'),
   dark: new THREE.Color('#24211c'),
   darker: new THREE.Color('#171512'),
@@ -75,4 +75,33 @@ export function sliceGeometry(geometry, count, height = 1) {
     const step = Math.max(1, Math.floor(mids.length / 48))
     return { y, positions, points: mids.filter((_, k) => k % step === 0) }
   })
+}
+
+// FDM layer lines on a material: fine horizontal ridges in the model's own
+// height (object space), like a real print. `amount` (0..1) lives in
+// material.userData.layer.value so a scene can sand them away.
+export function withLayerLines(material, { count = 260, amount = 1 } = {}) {
+  const u = { value: amount }
+  material.userData.layer = u
+  material.onBeforeCompile = (shader) => {
+    shader.uniforms.uLayerAmt = u
+    shader.uniforms.uLayerCount = { value: count }
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying float vObjY;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvObjY = position.y;')
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying float vObjY;\nuniform float uLayerAmt;\nuniform float uLayerCount;')
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+        float lph = vObjY * uLayerCount;
+        // fade the ridges out where they get smaller than a pixel (no moire)
+        float aa = 1.0 - smoothstep(0.25, 0.7, fwidth(lph));
+        float ridge = sin(lph * 6.2831853);
+        float amt = uLayerAmt * aa;
+        normal = normalize(normal + vec3(0.0, ridge * 0.22 * amt, 0.0));
+        diffuseColor.rgb *= 1.0 - amt * 0.07 * smoothstep(0.2, 1.0, -ridge);
+        // inside of an unfinished print (seen through the cut): warm, darker
+        if (!gl_FrontFacing) diffuseColor.rgb = mix(diffuseColor.rgb * 0.55, vec3(0.95, 0.5, 0.28), 0.35 * uLayerAmt);`)
+  }
+  material.customProgramCacheKey = () => `layers-${count}`
+  return material
 }

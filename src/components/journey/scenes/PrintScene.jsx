@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
-import { C, fadeTree, localOf, weightOf, sr, range, lerp } from '../lib'
+import { C, fadeTree, localOf, weightOf, sr, range, lerp, withLayerLines } from '../lib'
 import { sliceLines } from '../useSkull'
 
 // STEP 03 — Production (FDM printing). A light, recognisable printer: frame,
@@ -41,7 +41,7 @@ export default function PrintScene({ index, progress, skull }) {
     }
   }, [])
   const mats = useMemo(() => ({
-    frame: new THREE.MeshStandardMaterial({ color: '#2d2a26', roughness: 0.5, metalness: 0.6 }),
+    frame: new THREE.MeshStandardMaterial({ color: '#4a4640', roughness: 0.38, metalness: 0.75 }),
     rail: new THREE.MeshStandardMaterial({ color: C.steel, roughness: 0.35, metalness: 0.8 }),
     bed: new THREE.MeshStandardMaterial({ color: '#1f1d1a', roughness: 0.4, metalness: 0.3 }),
     bedEdge: new THREE.MeshStandardMaterial({ color: C.clay, emissive: C.clay, emissiveIntensity: 0.25 }),
@@ -49,7 +49,7 @@ export default function PrintScene({ index, progress, skull }) {
     head: new THREE.MeshStandardMaterial({ color: '#3a3631', roughness: 0.4, metalness: 0.5 }),
     brass: new THREE.MeshStandardMaterial({ color: '#c79a4b', roughness: 0.3, metalness: 0.9 }),
     hot: new THREE.MeshStandardMaterial({ color: '#ff8a4c', emissive: '#ff6a2a', emissiveIntensity: 1.2 }),
-    print: new THREE.MeshStandardMaterial({ color: C.raw, roughness: 0.85, clippingPlanes: [plane] }),
+    print: withLayerLines(new THREE.MeshStandardMaterial({ color: C.raw, roughness: 0.62, clippingPlanes: [plane], side: THREE.DoubleSide })),
     layer: new THREE.LineBasicMaterial({ color: C.clayLight, transparent: true }),
     spool: new THREE.MeshStandardMaterial({ color: '#d8cdbb', roughness: 0.6 }),
     fil: new THREE.LineBasicMaterial({ color: '#e7dccb', transparent: true }),
@@ -59,7 +59,7 @@ export default function PrintScene({ index, progress, skull }) {
     lineGeoms.forEach((g) => g.dispose()); Object.values(geo).forEach((g) => g.dispose()); Object.values(mats).forEach((m) => m.dispose())
   }, [lineGeoms, geo, mats])
 
-  const spoolPos = useMemo(() => new THREE.Vector3(-0.98, 1.45, 0), [])
+  const spoolPos = useMemo(() => new THREE.Vector3(-0.98, 1.2, -0.42), [])
   const tmp = useMemo(() => ({ a: new THREE.Vector3(), c: new THREE.Vector3(), q: new THREE.QuadraticBezierCurve3() }), [])
 
   useFrame(() => {
@@ -105,7 +105,7 @@ export default function PrintScene({ index, progress, skull }) {
     fadeTree(root.current, w)
   })
 
-  const post = (x, z) => <mesh key={`${x}${z}`} geometry={geo.box} material={mats.frame} position={[x, 0.9, z]} scale={[0.05, 1.8, 0.05]} />
+  const post = (x, z) => <mesh key={`${x}${z}`} geometry={geo.box} material={mats.frame} position={[x, 0.9, z]} scale={[0.036, 1.8, 0.036]} />
   return (
     <group ref={root}>
       {/* frame */}

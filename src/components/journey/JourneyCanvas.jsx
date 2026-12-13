@@ -2,6 +2,7 @@
 import { Component, Suspense, useEffect } from 'react'
 import { Canvas, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
+import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
 import { useSkull } from './useSkull'
 import CameraRig from './CameraRig'
 import Lights from './Lights'
@@ -49,7 +50,7 @@ function ContextWatch({ onError }) {
 
 function World({ progress, active, quality, onReady, mobile }) {
   const q = QUALITY[quality]
-  const skull = useSkull(q.model, q.layers)
+  const skull = useSkull(q.model, q.layers, q.wire)
   const invalidate = useThree((s) => s.invalidate)
   useEffect(() => { onReady?.(); invalidate() }, [onReady, invalidate])
   return (
@@ -74,8 +75,14 @@ export default function JourneyCanvas({ progress, active, quality = 'high', mobi
         onCreated={({ gl, scene }) => {
           gl.setClearColor('#14120f')
           gl.toneMapping = THREE.ACESFilmicToneMapping
+          gl.toneMappingExposure = 0.92
           gl.outputColorSpace = THREE.SRGBColorSpace
-          scene.fog = new THREE.Fog('#14120f', 5, 12)
+          // Soft studio reflections from a procedural room (no image download).
+          const pmrem = new THREE.PMREMGenerator(gl)
+          scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture
+          scene.environmentIntensity = 0.32
+          pmrem.dispose()
+          scene.fog = new THREE.Fog('#14120f', 7, 15)
         }}
         aria-hidden="true"
       >

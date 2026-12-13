@@ -73,8 +73,8 @@ export default function DesignScene({ index, progress, skull }) {
   return (
     <group ref={root}>
       <group ref={spin}>
-        <mesh geometry={skull.geometry} material={mats.wire} />
-        <points geometry={skull.geometry} material={mats.points} />
+        <mesh geometry={skull.wire} material={mats.wire} />
+        <points geometry={skull.wire} material={mats.points} />
         <mesh geometry={skull.geometry} material={mats.solid} />
         <group ref={layersRef}>
           {layerGeoms.map((g, l) => <lineSegments key={l} geometry={g} material={mats.layer} />)}

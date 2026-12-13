@@ -3,76 +3,139 @@ import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { C, fadeTree, localOf, weightOf, sr, lerp } from '../lib'
+import { contactShadowTexture } from '../useSkull'
+import { BD_OUTLINE, BD_ISLANDS, BD_CITIES } from '../bangladeshMap'
+import { LOGO_D } from '@/components/hero/logoPaths'
 
-// STEP 06 — Delivery. Illustrative: no tracking, no real addresses.
-//   0.00-0.10 the finished product
-//   0.10-0.32 a box forms around it (walls fold up)
-//   0.32-0.46 the product settles inside
-//   0.46-0.60 the flaps close
-//   0.60-0.68 tape and a 3D Verse label appear
-//   0.68-0.95 the parcel travels along a route between two pins
-//   0.95-1.00 arrival ("Delivered across Bangladesh" is in the text)
+// STEP 06 — Packing and delivery across Bangladesh. Illustrative: no real
+// addresses, no tracking.
+//   0.00-0.08 the finished product on the packing table
+//   0.08-0.28 a kraft box folds up around it
+//   0.28-0.40 the product settles inside
+//   0.40-0.52 the flaps close
+//   0.52-0.60 tape runs across, the 3D Verse label goes on
+//   0.58-0.70 a map of Bangladesh rises; the parcel goes to Sylhet (our workshop)
+//   0.68-0.95 parcels fly from Sylhet to every division city, pins light up
+//   0.95-1.00 the whole country glows
 const W = 0.62, H = 0.5, D = 0.52 // box size
 const S = 0.42 // product scale
+const MAP = { x: 0.15, z: -0.55, s: 0.85, t: 0.05 } // map centre, scale, thickness
+const ORDER = ['dhaka', 'mymensingh', 'rangpur', 'rajshahi', 'khulna', 'barishal', 'chattogram']
 
-function labelTexture() {
-  const c = document.createElement('canvas'); c.width = 512; c.height = 320
-  const x = c.getContext('2d')
-  x.fillStyle = '#f4efe6'; x.fillRect(0, 0, 512, 320)
-  x.fillStyle = '#c96a40'; x.fillRect(0, 0, 512, 64)
-  x.fillStyle = '#ffffff'; x.font = 'bold 40px system-ui, sans-serif'; x.textBaseline = 'middle'; x.fillText('3D Verse', 28, 34)
-  x.fillStyle = '#3b352e'
-  for (let i = 0; i < 4; i++) x.fillRect(28, 96 + i * 34, 300 - i * 50, 14) // address lines (blank on purpose)
-  for (let i = 0; i < 38; i++) { const wdt = (i * 7) % 3 + 1; x.fillRect(340 + i * 4, 110, wdt * 1.5, 150) } // barcode-like stripes
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4
+// ---- textures (drawn once, no image downloads) ------------------------------
+function canvas(w, h, draw) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h
+  draw(c.getContext('2d'), w, h)
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8
   return t
+}
+// Kraft cardboard: warm base, fibres, speckles and faint corrugation.
+function kraftTexture(base, seed = 1) {
+  let s = seed
+  const rnd = () => { s = (s * 16807) % 2147483647; return s / 2147483647 }
+  return canvas(512, 512, (x, w, h) => {
+    x.fillStyle = base; x.fillRect(0, 0, w, h)
+    for (let i = 0; i < 26; i++) { x.fillStyle = `rgba(90,55,25,${0.025 + rnd() * 0.03})`; x.fillRect(i * (w / 26), 0, w / 52, h) }
+    for (let i = 0; i < 1600; i++) {
+      x.strokeStyle = rnd() > 0.5 ? `rgba(70,40,15,${0.05 + rnd() * 0.08})` : `rgba(255,235,200,${0.05 + rnd() * 0.07})`
+      x.lineWidth = 0.6 + rnd()
+      const px = rnd() * w, py = rnd() * h, a = rnd() * Math.PI, l = 3 + rnd() * 9
+      x.beginPath(); x.moveTo(px, py); x.lineTo(px + Math.cos(a) * l, py + Math.sin(a) * l); x.stroke()
+    }
+    const g = x.createRadialGradient(w / 2, h / 2, w * 0.2, w / 2, h / 2, w * 0.75)
+    g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(60,35,15,0.22)')
+    x.fillStyle = g; x.fillRect(0, 0, w, h)
+  })
+}
+function labelTexture() {
+  return canvas(1024, 640, (x, w) => {
+    x.fillStyle = '#f6f1e8'; x.fillRect(0, 0, w, 640)
+    x.fillStyle = '#c96a40'; x.fillRect(0, 0, w, 150)
+    // brand mark (the real logo path) + name
+    x.save(); x.translate(40, 22); x.scale(106 / 764, 106 / 764); x.fillStyle = '#ffffff'; x.fill(new Path2D(LOGO_D), 'evenodd'); x.restore()
+    x.fillStyle = '#ffffff'; x.font = '700 76px system-ui, -apple-system, Segoe UI, sans-serif'; x.textBaseline = 'middle'; x.fillText('3D Verse', 160, 78)
+    x.font = '500 30px system-ui, sans-serif'; x.textAlign = 'right'; x.fillText('3dversebd.com', w - 40, 78); x.textAlign = 'left'
+    x.fillStyle = '#3b352e'; x.font = '600 30px system-ui, sans-serif'; x.fillText('SHIP TO', 48, 212)
+    x.fillStyle = '#cfc6b8'; for (let i = 0; i < 4; i++) x.fillRect(48, 250 + i * 52, 520 - i * 70, 22) // blank address lines
+    x.fillStyle = '#3b352e'; x.font = '600 26px system-ui, sans-serif'; x.fillText('FROM: SYLHET', 48, 540); x.fillText('HANDLE WITH CARE', 48, 586)
+    let bx = 640; for (let i = 0; i < 64; i++) { const bw = [2, 3, 5, 2, 4][i % 5]; if (i % 3 !== 1) { x.fillRect(bx, 210, bw, 300) } bx += bw + 3 } // barcode-like
+    x.strokeStyle = '#3b352e'; x.lineWidth = 3; x.strokeRect(630, 200, 350, 320)
+  })
 }
 
 export default function DeliveryScene({ index, progress, skull }) {
   const root = useRef()
+  const table = useRef()
   const parcel = useRef()
   const product = useRef()
   const walls = useRef([])
   const flaps = useRef([])
   const label = useRef()
   const tape = useRef()
-  const routeLine = useRef()
-  const endPin = useRef()
-  const endRing = useRef()
+  const map = useRef()
+  const hub = useRef()
+  const hubRing = useRef()
+  const minis = useRef([])
+  const arcs = useRef([])
+  const pins = useRef([])
+  const rings = useRef([])
+  const glow = useRef()
+  const outline = useRef()
 
-  const route = useMemo(() => new THREE.CatmullRomCurve3([
-    new THREE.Vector3(0, 0.005, 0), new THREE.Vector3(0.65, 0.005, -0.3), new THREE.Vector3(0.15, 0.005, -0.85), new THREE.Vector3(0.8, 0.005, -1.45),
-  ]), [])
+  const mapPt = (k) => new THREE.Vector3(MAP.x + BD_CITIES[k][0] * MAP.s, MAP.t, MAP.z + BD_CITIES[k][1] * MAP.s)
+  const curves = useMemo(() => ORDER.map((k) => {
+    const a = mapPt('sylhet'), b = mapPt(k)
+    const mid = a.clone().lerp(b, 0.5); mid.y += 0.18 + a.distanceTo(b) * 0.35
+    return new THREE.QuadraticBezierCurve3(a, mid, b)
+  }), []) // eslint-disable-line react-hooks/exhaustive-deps
+
   const geo = useMemo(() => {
-    const pts = route.getPoints(120)
-    const r = new THREE.BufferGeometry().setFromPoints(pts)
+    const shape = (pts) => { const sh = new THREE.Shape(); pts.forEach(([x, z], i) => (i ? sh.lineTo(x, -z) : sh.moveTo(x, -z))); return sh }
+    const shapes = [shape(BD_OUTLINE), ...BD_ISLANDS.map(shape)]
+    const land = new THREE.ExtrudeGeometry(shapes, { depth: 1, bevelEnabled: false, curveSegments: 1 })
+    const outline = new THREE.BufferGeometry().setFromPoints(BD_OUTLINE.map(([x, z]) => new THREE.Vector3(x, 0, z)))
     return {
       side: new THREE.BoxGeometry(1, 1, 0.012),
-      label: new THREE.PlaneGeometry(0.34, 0.21),
-      route: r,
-      pin: new THREE.ConeGeometry(0.05, 0.14, 16),
-      pinHead: new THREE.SphereGeometry(0.05, 16, 16),
-      ring: new THREE.RingGeometry(0.07, 0.085, 40),
+      label: new THREE.PlaneGeometry(0.36, 0.225),
+      land, outline,
+      arc: curves.map((c) => new THREE.BufferGeometry().setFromPoints(c.getPoints(48))),
+      mini: new THREE.BoxGeometry(0.06, 0.048, 0.05),
+      pin: new THREE.ConeGeometry(0.022, 0.07, 20),
+      pinHead: new THREE.SphereGeometry(0.024, 20, 16),
+      ring: new THREE.RingGeometry(0.03, 0.038, 40),
+      hub: new THREE.CylinderGeometry(0.05, 0.05, 0.02, 32),
+      shadow: new THREE.PlaneGeometry(1, 1),
+      table: new THREE.CylinderGeometry(0.75, 0.78, 0.04, 64),
     }
-  }, [route])
+  }, [curves])
   const mats = useMemo(() => ({
-    product: new THREE.MeshStandardMaterial({ color: C.bone, roughness: 0.45 }),
-    kraft: new THREE.MeshStandardMaterial({ color: C.kraft, roughness: 0.85, side: THREE.DoubleSide }),
-    flap: new THREE.MeshStandardMaterial({ color: C.kraftDark, roughness: 0.85, side: THREE.DoubleSide }),
-    tape: new THREE.MeshStandardMaterial({ color: '#d7b98f', roughness: 0.4 }),
-    label: new THREE.MeshStandardMaterial({ map: labelTexture(), roughness: 0.6 }),
-    route: new THREE.LineDashedMaterial({ color: C.clayLight, dashSize: 0.05, gapSize: 0.035, transparent: true }),
-    pin: new THREE.MeshStandardMaterial({ color: C.clay, emissive: C.clay, emissiveIntensity: 0.4 }),
-    ring: new THREE.MeshBasicMaterial({ color: C.clayLight, transparent: true, side: THREE.DoubleSide }),
+    product: new THREE.MeshStandardMaterial({ color: C.bone, roughness: 0.42 }),
+    kraft: new THREE.MeshStandardMaterial({ map: kraftTexture('#c4935f', 7), roughness: 0.88, side: THREE.DoubleSide }),
+    flap: new THREE.MeshStandardMaterial({ map: kraftTexture('#b7864f', 3), roughness: 0.9, side: THREE.DoubleSide }),
+    tape: new THREE.MeshStandardMaterial({ color: '#e2c79c', roughness: 0.22, metalness: 0.05 }),
+    label: new THREE.MeshStandardMaterial({ map: labelTexture(), roughness: 0.55 }),
+    landTop: new THREE.MeshStandardMaterial({ color: '#2f3b2f', roughness: 0.7, metalness: 0.05 }),
+    landSide: new THREE.MeshStandardMaterial({ color: C.clay, emissive: C.clay, emissiveIntensity: 0.35, roughness: 0.5 }),
+    outline: new THREE.LineBasicMaterial({ color: C.clayLight }),
+    arc: new THREE.LineBasicMaterial({ color: '#ffb48a' }),
+    mini: new THREE.MeshStandardMaterial({ map: kraftTexture('#c4935f', 11), roughness: 0.85 }),
+    pin: new THREE.MeshStandardMaterial({ color: '#ff8a55', emissive: C.clay, emissiveIntensity: 0.9, roughness: 0.35 }),
+    hub: new THREE.MeshStandardMaterial({ color: '#ffffff', emissive: C.clayLight, emissiveIntensity: 1.2 }),
+    shadow: new THREE.MeshBasicMaterial({ map: contactShadowTexture(), transparent: true, depthWrite: false }),
+    table: new THREE.MeshStandardMaterial({ color: '#3a2f25', roughness: 0.7, metalness: 0 }),
   }), [])
-  useEffect(() => () => {
-    Object.values(geo).forEach((g) => g.dispose())
-    mats.label.map?.dispose()
-    Object.values(mats).forEach((m) => m.dispose())
+  useEffect(() => {
+    mats.shadow.userData.alwaysTransparent = true; mats.shadow.userData.noDepth = true
+    return () => {
+      Object.values(geo).flat().forEach((g) => g.dispose())
+      ;['kraft', 'flap', 'label', 'mini'].forEach((k) => mats[k].map?.dispose())
+      Object.values(mats).forEach((m) => m.dispose())
+    }
   }, [geo, mats])
-  useEffect(() => { routeLine.current?.computeLineDistances() }, [])
 
   const tmp = useMemo(() => new THREE.Vector3(), [])
+  const sylhet = useMemo(() => mapPt('sylhet'), []) // eslint-disable-line react-hooks/exhaustive-deps
+
   useFrame(() => {
     const g = progress.get()
     const w = weightOf(g, index)
@@ -80,39 +143,63 @@ export default function DeliveryScene({ index, progress, skull }) {
     if (!root.current.visible) return
     const p = localOf(g, index)
 
-    // Walls fold up around the product (hinged at the bottom edges).
+    // --- packing -----------------------------------------------------------
     walls.current.forEach((wl, k) => {
       if (!wl) return
-      const t = sr(p, 0.1 + k * 0.04, 0.24 + k * 0.04)
+      const t = sr(p, 0.08 + k * 0.035, 0.2 + k * 0.035)
       wl.rotation.x = lerp(Math.PI / 2, 0, t) // flat outward -> upright
     })
-    // Product above the box, then settles in.
-    const settle = sr(p, 0.32, 0.46)
-    product.current.position.y = lerp(0.62, 0.02, settle)
-    product.current.rotation.y = lerp(0.6, 0, sr(p, 0, 0.46))
-    product.current.visible = sr(p, 0.5, 0.58) < 1
-    // Flaps close (hinged at the top edges).
+    const settle = sr(p, 0.28, 0.4)
+    product.current.position.y = lerp(0.62, 0.025, settle)
+    product.current.rotation.y = lerp(0.7, 0, sr(p, 0, 0.4))
+    product.current.visible = p < 0.5
     flaps.current.forEach((fl, k) => {
       if (!fl) return
-      const t = sr(p, 0.46 + k * 0.025, 0.56 + k * 0.025)
-      fl.rotation.x = lerp(0.45, -Math.PI / 2, t) // open, slightly outward -> folded in
+      const t = sr(p, 0.4 + k * 0.022, 0.48 + k * 0.022)
+      fl.rotation.x = lerp(0.5, -Math.PI / 2, t)
     })
-    tape.current.scale.x = Math.max(0.001, sr(p, 0.6, 0.64))
-    label.current.scale.setScalar(Math.max(0.001, sr(p, 0.62, 0.68)))
+    tape.current.scale.y = Math.max(0.001, (D + 0.03) * sr(p, 0.52, 0.57))
+    label.current.scale.setScalar(Math.max(0.001, sr(p, 0.55, 0.6)))
+    label.current.rotation.z = lerp(-0.25, -0.03, sr(p, 0.55, 0.6))
 
-    // Journey along the route.
-    const j = sr(p, 0.68, 0.95)
-    route.getPointAt(j, tmp)
-    parcel.current.position.set(tmp.x, 0, tmp.z)
-    parcel.current.scale.setScalar(lerp(1, 0.38, sr(p, 0.66, 0.76)))
-    parcel.current.position.y = Math.sin(j * Math.PI * 6) * 0.015 * (j > 0 && j < 1 ? 1 : 0)
-    const total = geo.route.attributes.position.count
-    routeLine.current.geometry.setDrawRange(0, Math.floor(total * sr(p, 0.66, 0.95)))
-    mats.route.userData.base = sr(p, 0.64, 0.7)
-    endPin.current.scale.setScalar(Math.max(0.001, sr(p, 0.7, 0.78)))
-    const arrive = sr(p, 0.93, 1)
-    endRing.current.scale.setScalar(1 + arrive * 1.6)
-    mats.ring.userData.base = arrive * (1 - sr(p, 0.985, 1) * 0.5)
+    // --- to the map ---------------------------------------------------------
+    const rise = sr(p, 0.58, 0.68)
+    map.current.scale.z = Math.max(0.001, rise) * MAP.t
+    outline.current.visible = rise > 0.9
+    map.current.visible = rise > 0.004
+    table.current.scale.setScalar(Math.max(0.001, 1 - rise))
+    table.current.visible = rise < 1
+    const go = sr(p, 0.6, 0.7)
+    tmp.set(0, 0, 0).lerp(sylhet, go)
+    parcel.current.position.set(tmp.x, lerp(0, MAP.t, go) + Math.sin(go * Math.PI) * 0.35, tmp.z)
+    parcel.current.scale.setScalar(lerp(1, 0.16, go))
+    parcel.current.rotation.y = go * 0.6
+    parcel.current.visible = sr(p, 0.68, 0.72) < 1
+    hub.current.scale.setScalar(Math.max(0.001, sr(p, 0.62, 0.7)))
+    const pulse = (t) => (t % 1)
+    hubRing.current.scale.setScalar(1 + pulse(p * 9) * 2.2)
+    hubRing.current.material.userData.base = sr(p, 0.66, 0.7) * (1 - pulse(p * 9))
+
+    // --- parcels to every division city ------------------------------------
+    ORDER.forEach((k, i) => {
+      const a = 0.68 + i * 0.032
+      const t = sr(p, a, a + 0.07)
+      const c = curves[i]
+      const mini = minis.current[i], arc = arcs.current[i], pin = pins.current[i], ring = rings.current[i]
+      if (!mini) return
+      c.getPoint(t, tmp)
+      mini.position.copy(tmp)
+      mini.visible = t > 0 && t < 1
+      mini.rotation.y = t * 3
+      arc.geometry.setDrawRange(0, Math.floor(49 * t))
+      arc.visible = t > 0
+      const land = sr(p, a + 0.06, a + 0.085)
+      pin.scale.setScalar(Math.max(0.001, land))
+      ring.scale.setScalar(1 + land * 1.4 + pulse(p * 7 + i * 0.3) * land)
+      ring.material.userData.base = land * (1 - pulse(p * 7 + i * 0.3)) * 0.9
+    })
+    mats.landSide.emissiveIntensity = 0.35 + 0.65 * sr(p, 0.93, 1)
+    glow.current.intensity = 2.5 * sr(p, 0.9, 1)
     fadeTree(root.current, w)
   })
 
@@ -125,15 +212,43 @@ export default function DeliveryScene({ index, progress, skull }) {
   ]
   return (
     <group ref={root}>
-      {/* route + destination pin */}
-      <lineSegments ref={routeLine} geometry={geo.route} material={mats.route} />
-      <group ref={endPin} position={[0.8, 0, -1.45]}>
-        <mesh geometry={geo.pin} material={mats.pin} position-y={0.07} rotation-x={Math.PI} />
-        <mesh geometry={geo.pinHead} material={mats.pin} position-y={0.17} />
-        <mesh ref={endRing} geometry={geo.ring} material={mats.ring} rotation-x={-Math.PI / 2} position-y={0.006} />
+      {/* packing table */}
+      <mesh ref={table} geometry={geo.table} material={mats.table} position-y={-0.021} />
+
+      {/* Bangladesh */}
+      <group position={[MAP.x, 0, MAP.z]} scale={[MAP.s, 1, MAP.s]}>
+        <mesh ref={map} geometry={geo.land} material={[mats.landTop, mats.landSide]} rotation-x={-Math.PI / 2} />
       </group>
+      <lineLoop ref={outline} geometry={geo.outline} material={mats.outline} position={[MAP.x, MAP.t + 0.002, MAP.z]} scale={[MAP.s, 1, MAP.s]} />
+      <group position={sylhet}>
+        <mesh ref={hub} geometry={geo.hub} material={mats.hub} position-y={0.01} />
+        <mesh ref={hubRing} geometry={geo.ring} rotation-x={-Math.PI / 2} position-y={0.004}>
+          <meshBasicMaterial color={C.clayLight} transparent depthWrite={false} side={THREE.DoubleSide} />
+        </mesh>
+      </group>
+      {ORDER.map((k, i) => {
+        const pt = mapPt(k)
+        return (
+          <group key={k}>
+            <line ref={(el) => { arcs.current[i] = el }} geometry={geo.arc[i]} material={mats.arc} />
+            <mesh ref={(el) => { minis.current[i] = el }} geometry={geo.mini} material={mats.mini} />
+            <group position={pt}>
+              <group ref={(el) => { pins.current[i] = el }}>
+                <mesh geometry={geo.pin} material={mats.pin} position-y={0.035} rotation-x={Math.PI} />
+                <mesh geometry={geo.pinHead} material={mats.pin} position-y={0.08} />
+              </group>
+              <mesh ref={(el) => { rings.current[i] = el }} geometry={geo.ring} rotation-x={-Math.PI / 2} position-y={0.003}>
+                <meshBasicMaterial color={C.clayLight} transparent depthWrite={false} side={THREE.DoubleSide} />
+              </mesh>
+            </group>
+          </group>
+        )
+      })}
+      <pointLight ref={glow} color={C.clayLight} intensity={0} distance={3} position={[MAP.x, 0.8, MAP.z]} />
+
+      {/* the parcel */}
       <group ref={parcel}>
-        {/* bottom */}
+        <mesh geometry={geo.shadow} material={mats.shadow} rotation-x={-Math.PI / 2} position-y={0.002} scale={[W * 1.5, D * 1.5, 1]} />
         <mesh geometry={geo.side} material={mats.kraft} rotation-x={-Math.PI / 2} position-y={0.006} scale={[W, D, 1]} />
         {wallSpec.map((s, k) => (
           <group key={k} rotation-y={s.rotY} position={s.pos}>
@@ -145,8 +260,8 @@ export default function DeliveryScene({ index, progress, skull }) {
             </group>
           </group>
         ))}
-        <mesh ref={tape} geometry={geo.side} material={mats.tape} position={[0, H + 0.008, 0]} rotation-x={-Math.PI / 2} scale={[0.1, D + 0.02, 1]} />
-        <mesh ref={label} geometry={geo.label} material={mats.label} position={[0, H * 0.5, D / 2 + 0.008]} />
+        <mesh ref={tape} geometry={geo.side} material={mats.tape} position={[0, H + 0.009, 0]} rotation-x={-Math.PI / 2} scale={[0.11, 0.001, 1]} />
+        <mesh ref={label} geometry={geo.label} material={mats.label} position={[0.04, H * 0.52, D / 2 + 0.009]} />
         <group ref={product} scale={S}>
           <mesh geometry={skull.geometry} material={mats.product} />
         </group>

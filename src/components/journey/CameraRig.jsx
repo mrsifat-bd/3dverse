@@ -14,7 +14,7 @@ const POSES = [
   (p) => ({ pos: v(lerp(1.6, 1.1, p), lerp(1.3, 1.0, p), lerp(2.9, 2.5, p)), look: v(0, 0.55, 0) }), // print
   (p) => ({ pos: v(lerp(-0.9, -0.4, p), 0.8, lerp(2.4, 2.2, p)), look: v(0, 0.45, 0) }), // finish
   (p) => ({ pos: v(lerp(0.5, -0.2, p), lerp(0.95, 0.8, p), 2.5), look: v(0, 0.55, 0) }), // inspect
-  (p) => { const t = sr(p, 0.62, 0.9); return { pos: v(lerp(0, 0.35, t), lerp(1.1, 2.3, t), lerp(2.7, 2.6, t)), look: v(lerp(0, 0.4, t), lerp(0.35, 0, t), lerp(0, -0.7, t)) } }, // delivery
+  (p) => { const t = sr(p, 0.58, 0.74); return { pos: v(lerp(0.25, 0.18, t), lerp(1.05, 3.25, t), lerp(2.5, 1.35, t)), look: v(lerp(0, 0.15, t), lerp(0.3, 0, t), lerp(0, -0.62, t)) } }, // delivery: packing, then the map of Bangladesh
 ]
 const BLEND = 0.14
 

@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
-import { C, fadeTree, localOf, weightOf, sr, lerp } from '../lib'
+import { C, fadeTree, localOf, weightOf, sr, lerp, withLayerLines } from '../lib'
 import { sliceLines } from '../useSkull'
 
 // STEP 04 — Post-processing: raw print -> finished product.
@@ -45,7 +45,7 @@ export default function FinishScene({ index, progress, skull }) {
   const supports = useMemo(() => supportPoints(skull.geometry), [skull])
   const geo = useMemo(() => ({ pillar: new THREE.BoxGeometry(0.012, 1, 0.012), ring: new THREE.TorusGeometry(0.5, 0.008, 8, 64) }), [])
   const mats = useMemo(() => ({
-    print: new THREE.MeshStandardMaterial({ color: C.raw.clone(), roughness: 0.95, metalness: 0 }),
+    print: withLayerLines(new THREE.MeshStandardMaterial({ color: C.raw.clone(), roughness: 0.62, metalness: 0 })),
     lines: new THREE.LineBasicMaterial({ color: '#8a7a63', transparent: true, opacity: 0.55 }),
     pillar: new THREE.MeshStandardMaterial({ color: '#cdbfa6', roughness: 0.9, transparent: true }),
     sweep: new THREE.MeshBasicMaterial({ color: C.clayLight, transparent: true, opacity: 0.9 }),
@@ -87,8 +87,9 @@ export default function FinishScene({ index, progress, skull }) {
 
     // Surface: layer lines fade, colour/roughness even out.
     const smoothT = sr(p, 0.5, 0.78)
-    mats.lines.userData.base = 0.55 * (1 - smoothT)
-    mats.print.roughness = lerp(0.95, 0.42, smoothT)
+    mats.lines.userData.base = 0.16 * (1 - sr(p, 0.5, 0.62))
+    mats.print.userData.layer.value = 1 - smoothT
+    mats.print.roughness = lerp(0.62, 0.38, smoothT)
     mats.print.color.copy(C.raw).lerp(C.bone, smoothT)
 
     // Finishing pass: a ring sweeps top to bottom.

@@ -7,32 +7,41 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
 import { sliceGeometry } from './lib'
 
 // The one product that travels through all six scenes: an anatomical skull
-// model (height 1, base at y = 0, facing +z). ~36 KB (phones: ~20 KB).
+// model (height 1, base at y = 0, facing +z). Detailed: ~130 KB / 37k triangles
+// (medium ~90 KB, phones ~20 KB).
 // Adapted from Z-Anatomy / BodyParts3D, CC BY-SA 4.0 (see /models/skeleton-LICENSE.txt).
 const ext = (loader) => loader.setMeshoptDecoder(MeshoptDecoder)
 
-export function useSkull(url, layerCount) {
-  const gltf = useLoader(GLTFLoader, url, ext)
+function plainGeometry(scene) {
+  let src = null
+  scene.updateMatrixWorld(true)
+  scene.traverse((o) => { if (o.isMesh && !src) src = o })
+  // Plain float positions in model space (the file is quantised).
+  const a = src.geometry.attributes.position
+  const v = new THREE.Vector3()
+  const pos = new Float32Array(a.count * 3)
+  for (let i = 0; i < a.count; i++) { v.fromBufferAttribute(a, i).applyMatrix4(src.matrixWorld); pos.set([v.x, v.y, v.z], i * 3) }
+  const geometry = new THREE.BufferGeometry()
+  geometry.setAttribute('position', new THREE.BufferAttribute(pos, 3))
+  geometry.setIndex(src.geometry.index ? src.geometry.index.clone() : null)
+  geometry.computeVertexNormals() // smooth shading (vertices are welded)
+  geometry.computeBoundingBox()
+  geometry.computeBoundingSphere()
+  return geometry
+}
+
+// url: the detailed solid; wireUrl: a lighter mesh for wireframe / vertex views.
+export function useSkull(url, layerCount, wireUrl = url) {
+  const [gltf, wireGltf] = useLoader(GLTFLoader, [url, wireUrl], ext)
   const data = useMemo(() => {
-    let src = null
-    gltf.scene.updateMatrixWorld(true)
-    gltf.scene.traverse((o) => { if (o.isMesh && !src) src = o })
-    // Plain float positions in model space (the file is quantised).
-    const a = src.geometry.attributes.position
-    const v = new THREE.Vector3()
-    const pos = new Float32Array(a.count * 3)
-    for (let i = 0; i < a.count; i++) { v.fromBufferAttribute(a, i).applyMatrix4(src.matrixWorld); pos.set([v.x, v.y, v.z], i * 3) }
-    const geometry = new THREE.BufferGeometry()
-    geometry.setAttribute('position', new THREE.BufferAttribute(pos, 3))
-    geometry.setIndex(src.geometry.index ? src.geometry.index.clone() : null)
-    geometry.computeVertexNormals()
-    geometry.computeBoundingBox()
+    const geometry = plainGeometry(gltf.scene)
+    const wire = wireGltf === gltf ? geometry : plainGeometry(wireGltf.scene)
     const slices = sliceGeometry(geometry, layerCount, 1)
     const size = geometry.boundingBox.getSize(new THREE.Vector3())
-    return { geometry, slices, size }
-  }, [gltf, layerCount])
+    return { geometry, wire, slices, size }
+  }, [gltf, wireGltf, layerCount])
 
-  useEffect(() => () => { data.geometry.dispose() }, [data])
+  useEffect(() => () => { data.geometry.dispose(); if (data.wire !== data.geometry) data.wire.dispose() }, [data])
   return data
 }
 

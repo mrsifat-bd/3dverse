@@ -1,6 +1,7 @@
 'use client'
 import { useMemo } from 'react'
 import * as THREE from 'three'
+import { contactShadowTexture } from './useSkull'
 
 // Shared studio lighting and floor for every scene (scenes add their own accents).
 export default function Lights() {
@@ -16,10 +17,16 @@ export default function Lights() {
   }, [])
   return (
     <>
-      <hemisphereLight args={['#fff4e6', '#1a1714', 0.55]} />
-      <directionalLight position={[2.5, 3.5, 2.5]} intensity={1.9} color="#fff1df" />
-      <directionalLight position={[-3, 1.5, -2]} intensity={0.9} color="#e3895c" />
-      <directionalLight position={[0, 2, -3]} intensity={0.5} color="#ffffff" />
+      <hemisphereLight args={['#fff4e6', '#1a1714', 0.3]} />
+      {/* key, warm rim (brand clay) and a cool back light for shape */}
+      <directionalLight position={[2.5, 3.5, 2.5]} intensity={1.55} color="#fff1df" />
+      <directionalLight position={[-3, 1.5, -2]} intensity={1.25} color="#e3895c" />
+      <directionalLight position={[0.5, 2.2, -3]} intensity={0.7} color="#cfe0ff" />
+      {/* soft contact shadow under the product (centre stage) */}
+      <mesh rotation-x={-Math.PI / 2} position-y={0.0015} scale={1.15} renderOrder={1}>
+        <planeGeometry args={[1, 1]} />
+        <meshBasicMaterial map={contactShadowTexture()} transparent depthWrite={false} opacity={0.75} />
+      </mesh>
       <mesh rotation-x={-Math.PI / 2} position-y={-0.002} material={floorMat}>
         <circleGeometry args={[6, 48]} />
       </mesh>

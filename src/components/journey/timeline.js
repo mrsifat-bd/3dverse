@@ -22,7 +22,7 @@ export const localOf = (g, i) => clamp01(clamp01(g) * STEPS - i)
 
 // How visible scene i is (0..1): full inside its own step, cross-fading with
 // its neighbour over a short window around each boundary.
-const FADE = 0.12 // in step units
+const FADE = 0.07 // in step units: short, so scenes never look washed out
 export function weightOf(g, i) {
   const x = clamp01(g) * STEPS
   if (i === 0 && x < 1 - FADE) return 1
@@ -47,9 +47,11 @@ export function detectQuality() {
 }
 
 export const QUALITY = {
-  high: { dpr: [1, 1.75], layers: 36, antialias: true, model: '/models/journey-skull.glb' },
-  medium: { dpr: [1, 1.4], layers: 26, antialias: true, model: '/models/journey-skull.glb' },
-  low: { dpr: [1, 1], layers: 18, antialias: false, model: '/models/journey-skull-lo.glb' },
+  // model: the solid product (smooth, detailed); wire: a lighter mesh for the
+  // design step's wireframe and vertex view.
+  high: { dpr: [1, 2], layers: 44, antialias: true, model: '/models/journey-skull-hd.glb', wire: '/models/journey-skull.glb' },
+  medium: { dpr: [1, 1.5], layers: 32, antialias: true, model: '/models/journey-skull-md.glb', wire: '/models/journey-skull-lo.glb' },
+  low: { dpr: [1, 1.25], layers: 20, antialias: true, model: '/models/journey-skull-lo.glb', wire: '/models/journey-skull-lo.glb' },
 }
 
 export function webglAvailable() {

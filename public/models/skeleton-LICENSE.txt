@@ -2,7 +2,8 @@
 =======================================================================
 
 Files: /models/skeleton-hi.glb, /models/skeleton-lo.glb, /models/skeleton-front.webp,
-       /models/journey-skull.glb, /models/journey-skull-lo.glb
+       /models/journey-skull.glb, /models/journey-skull-lo.glb,
+       /models/journey-skull-hd.glb, /models/journey-skull-md.glb
 
 These files are an adaptation of:
 
@@ -33,3 +34,13 @@ You may share and adapt these files, including commercially, as long as you
 give appropriate credit (as above) and share your adaptations under the same
 licence. The licence covers these 3D files only — not the rest of the 3D Verse
 website, its prices, photos or printed products.
+
+December 2026: journey-skull-hd.glb (about 37,000 triangles) and journey-skull-md.glb
+(about 25,000) were made from the same skull bones of skeleton-hi.glb (merged,
+welded, rescaled to height 1; the medium file simplified with meshoptimizer).
+Same licence: CC-BY-SA 4.0.
+
+The Bangladesh outline in the "How we work" delivery scene
+(src/components/journey/bangladeshMap.js) comes from Natural Earth 1:10m
+Admin 0 countries (public domain), via the world-atlas npm package (ISC),
+simplified.
