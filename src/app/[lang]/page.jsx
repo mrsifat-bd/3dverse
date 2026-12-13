@@ -39,11 +39,13 @@ export default async function Home(props) {
   const about = getContent(lang, 'about')
   const [featured, s, cats] = await Promise.all([getFeaturedProducts(8), getSettings(), getPublicCategories()])
   const catNames = Object.fromEntries(cats.map((c) => [c.slug, localized(c, 'name', lang)]))
-  // Three real products that pop out of the hero logo on "Deliver".
-  const heroProducts = featured
-    .map((p) => ({ name: localized(p, 'name', lang), href: `/product/${p.slug}`, image: Array.isArray(p.image_url) ? p.image_url[0] : p.image_url }))
-    .filter((p) => p.image)
+  // Three shop categories that pop out of the hero logo on "Deliver".
+  const liveCats = nonEmptyCategories(cats)
+  const heroCategories = ['bones', 'islamic-items', 'home-decor', 'gifts', 'medical', 'phone-stand', 'pen-holder', 'aquarium']
+    .map((slug) => liveCats.find((c) => c.slug === slug))
+    .filter(Boolean)
     .slice(0, 3)
+    .map((c) => ({ slug: c.slug, name: localized(c, 'name', lang), href: `/category/${c.slug}` }))
   const CATEGORY_CARDS = [
     { name: t('home.popularTitle'), blurb: t('home.popularBlurb'), href: '/shop?popular=1', slug: 'popular', featured: true },
     ...nonEmptyCategories(cats).map((c) => ({
@@ -149,7 +151,7 @@ export default async function Home(props) {
           </div>
 
           <FadeIn onLoad delay={0.08} className="relative">
-            <HeroPanel products={heroProducts} />
+            <HeroPanel categories={heroCategories} />
           </FadeIn>
         </div>
       </section>

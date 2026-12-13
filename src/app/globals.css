@@ -335,9 +335,9 @@
 .hl-pop-1 { right: -3.6rem; top: -6%; --fx: -2.5rem; --fy: 1.5rem; --r: 7deg; }
 .hl-pop-2 { right: -3.2rem; bottom: -2%; --fx: -2.5rem; --fy: -1rem; --r: -5deg; }
 @media (min-width: 640px) {
-  .hl-pop-0 { left: -5.6rem; }
-  .hl-pop-1 { right: -5.4rem; }
-  .hl-pop-2 { right: -5rem; }
+  .hl-pop-0 { left: -6.4rem; }
+  .hl-pop-1 { right: -6.2rem; }
+  .hl-pop-2 { right: -5.8rem; }
 }
 .hl-card[data-phase="2"] .hl-pop {
   opacity: 1; pointer-events: auto;
@@ -346,7 +346,8 @@
 .hl-card[data-phase="2"] .hl-pop-0 { transition-delay: 0.25s; }
 .hl-card[data-phase="2"] .hl-pop-1 { transition-delay: 0.38s; }
 .hl-card[data-phase="2"] .hl-pop-2 { transition-delay: 0.51s; }
-.hl-card .hl-pop:hover { transform: scale(1.12) rotate(0deg); z-index: 2; }
+.hl-card .hl-pop:hover { transform: scale(1.1) rotate(0deg); z-index: 2; }
+.hl-card[data-phase="2"] .hl-pop .cat-icon { animation-delay: 0.55s; }
 
 @media (prefers-reduced-motion: reduce) {
   .hl-sway, .hl-stage, .hl-shine, .hl-nozzle-head, .hl-fill, .hl-ext, .hl-wire path { animation: none !important; }
@@ -451,23 +452,23 @@
 
 /* Motions: looping gently while hovered/focused, played once when picked. */
 .group:hover .cat-icon, .group:focus-visible .cat-icon { animation-duration: var(--cat-dur, 1.4s); animation-iteration-count: infinite; animation-timing-function: ease-in-out; }
-[aria-pressed='true'] .cat-icon { animation-duration: var(--cat-dur, 1.4s); animation-iteration-count: 1; animation-timing-function: ease-in-out; }
-.group:hover .cat-anim-tiles, .group:focus-visible .cat-anim-tiles, [aria-pressed='true'] .cat-anim-tiles { animation-name: cat-tiles; }
-.group:hover .cat-anim-flicker, .group:focus-visible .cat-anim-flicker, [aria-pressed='true'] .cat-anim-flicker { animation-name: cat-flicker; --cat-dur: 0.9s; }
-.group:hover .cat-anim-beat, .group:focus-visible .cat-anim-beat, [aria-pressed='true'] .cat-anim-beat { animation-name: cat-beat; --cat-dur: 1.1s; }
-.group:hover .cat-anim-wiggle, .group:focus-visible .cat-anim-wiggle, [aria-pressed='true'] .cat-anim-wiggle { animation-name: cat-wiggle; --cat-dur: 1.2s; }
-.group:hover .cat-anim-write, .group:focus-visible .cat-anim-write, [aria-pressed='true'] .cat-anim-write { animation-name: cat-write; --cat-dur: 1.1s; }
-.group:hover .cat-anim-buzz, .group:focus-visible .cat-anim-buzz, [aria-pressed='true'] .cat-anim-buzz { animation-name: cat-buzz; --cat-dur: 1.3s; }
-.group:hover .cat-anim-screen, .group:focus-visible .cat-anim-screen, [aria-pressed='true'] .cat-anim-screen { animation-name: cat-screen; --cat-dur: 1.6s; }
-.group:hover .cat-anim-spin, .group:focus-visible .cat-anim-spin, [aria-pressed='true'] .cat-anim-spin { animation-name: cat-spin; --cat-dur: 1.6s; }
-.group:hover .cat-anim-glow, .group:focus-visible .cat-anim-glow, [aria-pressed='true'] .cat-anim-glow { animation-name: cat-glow; --cat-dur: 1.5s; }
-.group:hover .cat-anim-swing, .group:focus-visible .cat-anim-swing, [aria-pressed='true'] .cat-anim-swing { animation-name: cat-swing; --cat-dur: 1.6s; transform-origin: 50% 0%; }
-.group:hover .cat-anim-swim, .group:focus-visible .cat-anim-swim, [aria-pressed='true'] .cat-anim-swim { animation-name: cat-swim; --cat-dur: 1.3s; }
-.group:hover .cat-anim-bob, .group:focus-visible .cat-anim-bob, [aria-pressed='true'] .cat-anim-bob { animation-name: cat-bob; --cat-dur: 1.6s; }
-.group:hover .cat-anim-grow, .group:focus-visible .cat-anim-grow, [aria-pressed='true'] .cat-anim-grow { animation-name: cat-grow; --cat-dur: 1.5s; transform-origin: 50% 100%; }
-.group:hover .cat-anim-hop, .group:focus-visible .cat-anim-hop, [aria-pressed='true'] .cat-anim-hop { animation-name: cat-hop; --cat-dur: 1s; transform-origin: 50% 100%; }
-.group:hover .cat-anim-rock, .group:focus-visible .cat-anim-rock, [aria-pressed='true'] .cat-anim-rock { animation-name: cat-rock; --cat-dur: 1.8s; }
-.group:hover .cat-anim-sparkle, .group:focus-visible .cat-anim-sparkle, [aria-pressed='true'] .cat-anim-sparkle { animation-name: cat-sparkle; --cat-dur: 1.2s; transform-origin: 20% 80%; }
+[aria-pressed='true'] .cat-icon, .cat-play .cat-icon { animation-duration: var(--cat-dur, 1.4s); animation-iteration-count: 1; animation-timing-function: ease-in-out; }
+.group:hover .cat-anim-tiles, .group:focus-visible .cat-anim-tiles, [aria-pressed='true'] .cat-anim-tiles, .cat-play .cat-anim-tiles { animation-name: cat-tiles; }
+.group:hover .cat-anim-flicker, .group:focus-visible .cat-anim-flicker, [aria-pressed='true'] .cat-anim-flicker, .cat-play .cat-anim-flicker { animation-name: cat-flicker; --cat-dur: 0.9s; }
+.group:hover .cat-anim-beat, .group:focus-visible .cat-anim-beat, [aria-pressed='true'] .cat-anim-beat, .cat-play .cat-anim-beat { animation-name: cat-beat; --cat-dur: 1.1s; }
+.group:hover .cat-anim-wiggle, .group:focus-visible .cat-anim-wiggle, [aria-pressed='true'] .cat-anim-wiggle, .cat-play .cat-anim-wiggle { animation-name: cat-wiggle; --cat-dur: 1.2s; }
+.group:hover .cat-anim-write, .group:focus-visible .cat-anim-write, [aria-pressed='true'] .cat-anim-write, .cat-play .cat-anim-write { animation-name: cat-write; --cat-dur: 1.1s; }
+.group:hover .cat-anim-buzz, .group:focus-visible .cat-anim-buzz, [aria-pressed='true'] .cat-anim-buzz, .cat-play .cat-anim-buzz { animation-name: cat-buzz; --cat-dur: 1.3s; }
+.group:hover .cat-anim-screen, .group:focus-visible .cat-anim-screen, [aria-pressed='true'] .cat-anim-screen, .cat-play .cat-anim-screen { animation-name: cat-screen; --cat-dur: 1.6s; }
+.group:hover .cat-anim-spin, .group:focus-visible .cat-anim-spin, [aria-pressed='true'] .cat-anim-spin, .cat-play .cat-anim-spin { animation-name: cat-spin; --cat-dur: 1.6s; }
+.group:hover .cat-anim-glow, .group:focus-visible .cat-anim-glow, [aria-pressed='true'] .cat-anim-glow, .cat-play .cat-anim-glow { animation-name: cat-glow; --cat-dur: 1.5s; }
+.group:hover .cat-anim-swing, .group:focus-visible .cat-anim-swing, [aria-pressed='true'] .cat-anim-swing, .cat-play .cat-anim-swing { animation-name: cat-swing; --cat-dur: 1.6s; transform-origin: 50% 0%; }
+.group:hover .cat-anim-swim, .group:focus-visible .cat-anim-swim, [aria-pressed='true'] .cat-anim-swim, .cat-play .cat-anim-swim { animation-name: cat-swim; --cat-dur: 1.3s; }
+.group:hover .cat-anim-bob, .group:focus-visible .cat-anim-bob, [aria-pressed='true'] .cat-anim-bob, .cat-play .cat-anim-bob { animation-name: cat-bob; --cat-dur: 1.6s; }
+.group:hover .cat-anim-grow, .group:focus-visible .cat-anim-grow, [aria-pressed='true'] .cat-anim-grow, .cat-play .cat-anim-grow { animation-name: cat-grow; --cat-dur: 1.5s; transform-origin: 50% 100%; }
+.group:hover .cat-anim-hop, .group:focus-visible .cat-anim-hop, [aria-pressed='true'] .cat-anim-hop, .cat-play .cat-anim-hop { animation-name: cat-hop; --cat-dur: 1s; transform-origin: 50% 100%; }
+.group:hover .cat-anim-rock, .group:focus-visible .cat-anim-rock, [aria-pressed='true'] .cat-anim-rock, .cat-play .cat-anim-rock { animation-name: cat-rock; --cat-dur: 1.8s; }
+.group:hover .cat-anim-sparkle, .group:focus-visible .cat-anim-sparkle, [aria-pressed='true'] .cat-anim-sparkle, .cat-play .cat-anim-sparkle { animation-name: cat-sparkle; --cat-dur: 1.2s; transform-origin: 20% 80%; }
 
 /* "All": the grid turns a quarter and settles. */
 @keyframes cat-tiles { 0% { transform: rotate(0) scale(1); } 45% { transform: rotate(90deg) scale(0.85); } 70%, 100% { transform: rotate(90deg) scale(1); } }

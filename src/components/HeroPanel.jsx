@@ -1,11 +1,11 @@
 'use client'
 import { useEffect, useRef, useState } from 'react'
-import Image from 'next/image'
 import Link from '@/components/LocalizedLink'
 import { AnimatePresence } from 'motion/react'
 import * as m from 'motion/react-m'
 import { Briefcase, Layers, Truck } from 'lucide-react'
 import { useT } from '@/i18n/client'
+import CategoryIcon from '@/components/CategoryIcon'
 import { LOGO_D, LOGO_PATHS, LOGO_VIEWBOX } from '@/components/hero/logoPaths'
 
 const STEPS = [
@@ -22,11 +22,11 @@ const DEPTH = 9 // extrusion layers behind the logo face
 // - Print: the solid logo builds up from the bottom in visible layers, with a
 //   glowing nozzle line and a layer counter.
 // - Deliver: the finished logo shows its depth, a light sweep passes over it
-//   and three real products pop out around it.
+//   and three shop categories pop out around it (coloured, animated icons).
 // All motion is CSS (transform/opacity/clip-path) driven by data-phase; React
 // only switches the phase. The pointer tilts the logo in 3D. Everything pauses
 // off screen or in a hidden tab, and reduce-motion shows the finished logo.
-export default function HeroPanel({ products = [] }) {
+export default function HeroPanel({ categories = [] }) {
   const t = useT()
   const [i, setI] = useState(0)
   const [active, setActive] = useState(true)
@@ -82,7 +82,7 @@ export default function HeroPanel({ products = [] }) {
   const phase = reduced ? 2 : i
   const step = STEPS[phase]
   const ChipIcon = step.Icon
-  const showcase = products.slice(0, 3)
+  const showcase = categories.slice(0, 3)
 
   return (
     <div className="relative">
@@ -142,17 +142,18 @@ export default function HeroPanel({ products = [] }) {
               </div>
             </div>
 
-            {/* Real products pop out on Deliver */}
-            {showcase.map((p, k) => (
+            {/* Categories pop out on Deliver, like parcels leaving the printer */}
+            {showcase.map((c, k) => (
               <Link
-                key={p.href}
-                href={p.href}
+                key={c.href}
+                href={c.href}
                 tabIndex={phase === 2 ? 0 : -1}
                 aria-hidden={phase === 2 ? undefined : true}
-                className={`hl-pop hl-pop-${k} absolute block h-11 w-11 overflow-hidden rounded-xl border border-line bg-paper shadow-lg shadow-black/10 sm:h-14 sm:w-14`}
-                title={p.name}
+                className={`hl-pop hl-pop-${k} group absolute flex flex-col items-center gap-1 rounded-2xl border border-line bg-paper/90 p-1.5 shadow-lg shadow-black/10 backdrop-blur sm:p-2 ${phase === 2 ? 'cat-play' : ''}`}
+                title={c.name}
               >
-                <Image src={p.image} alt={p.name} width={56} height={56} sizes="56px" className="h-full w-full object-cover" />
+                <CategoryIcon slug={c.slug} size="lg" />
+                <span className="hidden max-w-[5rem] truncate text-[11px] font-medium leading-none text-ink sm:block">{c.name}</span>
               </Link>
             ))}
           </div>
