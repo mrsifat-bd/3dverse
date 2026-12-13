@@ -39,12 +39,9 @@ export default async function Home(props) {
   const about = getContent(lang, 'about')
   const [featured, s, cats] = await Promise.all([getFeaturedProducts(8), getSettings(), getPublicCategories()])
   const catNames = Object.fromEntries(cats.map((c) => [c.slug, localized(c, 'name', lang)]))
-  // Three shop categories that pop out of the hero logo on "Deliver".
-  const liveCats = nonEmptyCategories(cats)
-  const heroCategories = ['bones', 'islamic-items', 'home-decor', 'gifts', 'medical', 'phone-stand', 'pen-holder', 'aquarium']
-    .map((slug) => liveCats.find((c) => c.slug === slug))
-    .filter(Boolean)
-    .slice(0, 3)
+  // Every shop category with products; the hero shows three at a time, in a
+  // random order, on each "Deliver" step.
+  const heroCategories = nonEmptyCategories(cats)
     .map((c) => ({ slug: c.slug, name: localized(c, 'name', lang), href: `/category/${c.slug}` }))
   const CATEGORY_CARDS = [
     { name: t('home.popularTitle'), blurb: t('home.popularBlurb'), href: '/shop?popular=1', slug: 'popular', featured: true },

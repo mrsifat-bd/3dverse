@@ -23,6 +23,8 @@ const DEPTH = 9 // extrusion layers behind the logo face
 //   glowing nozzle line and a layer counter.
 // - Deliver: the finished logo shows its depth, a light sweep passes over it
 //   and three shop categories pop out around it (coloured, animated icons).
+//   Every category takes a turn: they are shuffled once per visit and the next
+//   three come out on each Deliver, so all of them show before any repeats.
 // All motion is CSS (transform/opacity/clip-path) driven by data-phase; React
 // only switches the phase. The pointer tilts the logo in 3D. Everything pauses
 // off screen or in a hidden tab, and reduce-motion shows the finished logo.
@@ -32,6 +34,8 @@ export default function HeroPanel({ categories = [] }) {
   const [active, setActive] = useState(true)
   const [reduced, setReduced] = useState(false)
   const ref = useRef(null)
+  const [trio, setTrio] = useState(null) // indexes of the three categories on show
+  const deck = useRef([])
   const objRef = useRef(null)
 
   useEffect(() => {
@@ -79,10 +83,39 @@ export default function HeroPanel({ categories = [] }) {
     return () => { cancelAnimationFrame(raf); el.removeEventListener('pointermove', move); el.removeEventListener('pointerleave', leave) }
   }, [reduced])
 
+  // The server renders the first three in order (so hydration matches). On the
+  // client, each Print step (while the pop-outs are hidden) deals the next
+  // three from a shuffled deck; when the deck runs low a fresh shuffle is added,
+  // so every category shows before any repeats, the order changes each pass and
+  // two rounds in a row never share a category.
+  useEffect(() => {
+    if (i !== 1 && trio) return
+    const n = categories.length
+    if (!n) return
+    const q = deck.current
+    while (q.length < Math.min(3, n) + 3) {
+      const fresh = categories.map((_, k) => k)
+      for (let k = n - 1; k > 0; k--) {
+        const j = Math.floor(Math.random() * (k + 1))
+        ;[fresh[k], fresh[j]] = [fresh[j], fresh[k]]
+      }
+      q.push(...fresh)
+    }
+    // Never repeat a category from the round just shown (when there are enough).
+    const avoid = n >= 6 && trio ? trio : []
+    const next = []
+    while (next.length < Math.min(3, n)) {
+      const k = q.shift()
+      if (!next.includes(k) && !avoid.includes(k)) next.push(k)
+      else q.push(k)
+    }
+    setTrio(next)
+  }, [i, categories.length]) // eslint-disable-line react-hooks/exhaustive-deps
+
   const phase = reduced ? 2 : i
   const step = STEPS[phase]
   const ChipIcon = step.Icon
-  const showcase = categories.slice(0, 3)
+  const showcase = (trio || [0, 1, 2]).map((k) => categories[k]).filter(Boolean)
 
   return (
     <div className="relative">
@@ -145,8 +178,9 @@ export default function HeroPanel({ categories = [] }) {
             {/* Categories pop out on Deliver, like parcels leaving the printer */}
             {showcase.map((c, k) => (
               <Link
-                key={c.href}
+                key={k}
                 href={c.href}
+                data-slug={c.slug}
                 tabIndex={phase === 2 ? 0 : -1}
                 aria-hidden={phase === 2 ? undefined : true}
                 className={`hl-pop hl-pop-${k} group absolute flex flex-col items-center gap-1 rounded-2xl border border-line bg-paper/90 p-1.5 shadow-lg shadow-black/10 backdrop-blur sm:p-2 ${phase === 2 ? 'cat-play' : ''}`}
