@@ -5,7 +5,7 @@ import {
   PenTool, BadgeCheck, Crosshair, Lightbulb, Heart,
 } from 'lucide-react'
 import SocialLinks from '@/components/SocialLinks'
-import ProcessJourney from '@/components/journey/ProcessJourney'
+import JourneySection from '@/components/journey/JourneySection'
 import { FadeIn } from '@/components/Motion'
 import { getSettings } from '@/lib/settings'
 import { getServerT, getContent } from '@/i18n/server'
@@ -102,15 +102,7 @@ export default async function AboutPage(props) {
       </section>
 
       {/* Our process: scroll-driven 3D journey (text stays readable without it) */}
-      <section className="mx-auto mt-16 max-w-6xl" aria-labelledby="journey-title">
-        <div className="mx-auto max-w-3xl">
-          <span className="text-xs uppercase tracking-wide text-clay">{c.journey.eyebrow}</span>
-          <h2 id="journey-title" className="mt-2 font-display text-2xl font-semibold text-ink">{c.journey.title}</h2>
-          <p className="mt-2 text-sm leading-relaxed text-stone">{c.journey.intro}</p>
-        </div>
-        <ProcessJourney steps={c.process} text={c.journey} lang={lang} />
-        <p className="mt-3 text-center text-[11px] text-stone">{c.journey.credit}</p>
-      </section>
+      <JourneySection content={c} lang={lang} className="mt-16" />
 
       {/* Brand values */}
       <section className="mx-auto mt-16 max-w-5xl rounded-3xl border border-line bg-paper p-8 sm:p-10">

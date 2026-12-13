@@ -1,5 +1,6 @@
 import Link from '@/components/LocalizedLink'
-import { ArrowRight, Flame, Bone, Stethoscope, Cpu, Fish, PenTool, Lamp, Gift, Smartphone, Moon, Monitor, Sprout, Frame } from 'lucide-react'
+import { ArrowRight, Flame } from 'lucide-react'
+import { categoryIcon } from '@/lib/categoryIcons'
 import { SITE_URL } from '@/lib/config'
 import { faqFor } from '@/lib/faq'
 import { getServerT, getContent } from '@/i18n/server'
@@ -14,23 +15,8 @@ import SocialLinks from '@/components/SocialLinks'
 import HeroPanel from '@/components/HeroPanel'
 import { IconWhatsapp } from '@/components/icons'
 import { FadeIn, Stagger, StaggerItem } from '@/components/Motion'
+import JourneySection from '@/components/journey/JourneySection'
 
-const CATEGORY_ICONS = {
-  bones: Bone,
-  medical: Stethoscope,
-  gadgets: Cpu,
-  aquarium: Fish,
-  'desk-accessories': PenTool,
-  'home-decor': Lamp,
-  gifts: Gift,
-  'pen-holder': PenTool,
-  'phone-stand': Smartphone,
-  'islamic-items': Moon,
-  'desktop-accessories': Monitor,
-  'plant-pot': Sprout,
-  'wall-decoration': Frame,
-  'aquarium-accessories': Fish,
-}
 
 
 export const revalidate = 60
@@ -47,6 +33,7 @@ export default async function Home(props) {
   const t = getServerT(lang)
   const blurbs = getContent(lang, 'categoryBlurbs') || {}
   const faq = faqFor(lang)
+  const about = getContent(lang, 'about')
   const [featured, s, cats] = await Promise.all([getFeaturedProducts(8), getSettings(), getPublicCategories()])
   const catNames = Object.fromEntries(cats.map((c) => [c.slug, localized(c, 'name', lang)]))
   const CATEGORY_CARDS = [
@@ -55,7 +42,7 @@ export default async function Home(props) {
       name: localized(c, 'name', lang),
       blurb: (lang === 'bn' && blurbs[c.slug]) || c.blurb,
       href: `/category/${c.slug}`,
-      Icon: CATEGORY_ICONS[c.slug] || Flame,
+      Icon: categoryIcon(c.slug),
     })),
   ]
 
@@ -139,6 +126,11 @@ export default async function Home(props) {
           <ProductGrid products={featured.map((p) => toListProduct(p, catNames))} />
         </div>
       </section>
+
+      {/* How we work: the same 3D journey as on About (3D loads only when scrolled near) */}
+      <div className="container pb-16">
+        <JourneySection content={about} lang={lang} more={{ href: '/about', label: t('home.aboutMore') }} />
+      </div>
 
       {/* Categories */}
       <section className="cv-auto container pb-16">

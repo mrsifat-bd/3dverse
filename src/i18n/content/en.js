@@ -38,6 +38,7 @@ export default {
     categoriesText: "Find exactly what you're looking for.",
     viewAll: 'View all',
     explore: 'Explore',
+    aboutMore: 'More about us',
     featured: 'Featured products',
     aboutTitle: '3D Verse: 3D printing for all of Bangladesh',
     aboutText: 'We 3D print every item to order: medical and bone anatomy models, Islamic décor, pen holders, phone stands and desk pieces, or your own design. We deliver anywhere in Bangladesh by courier, and you pay for the product in cash on delivery.',

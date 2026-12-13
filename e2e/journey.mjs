@@ -162,6 +162,26 @@ await p.screenshot({ path: `${OUT}no-webgl.png` })
 ok('no console errors (no WebGL)', p.errs.length === 0, p.errs.join(' | '))
 await p.context().close()
 
+// ---- 6. Home page: same journey between Featured and Shop by category ------------------
+p = await open({}, '/')
+const order = await p.evaluate(() => {
+  const hs = [...document.querySelectorAll('main h2')].map((h) => h.textContent.trim())
+  return { featured: hs.indexOf('Featured products'), journey: hs.indexOf('How we work'), cats: hs.indexOf('Shop by category') }
+})
+ok('home: "How we work" sits after Featured and before Shop by category', order.featured >= 0 && order.featured < order.journey && order.journey < order.cats, JSON.stringify(order))
+ok('home: eyebrow "From idea to reality" and six steps as text', (await p.textContent('[data-testid=journey-section]')).includes('From idea to reality') && (await p.$$('[data-testid=journey-step]')).length === 6)
+ok('home: no 3D downloaded before scrolling near (page stays light)', !(await p.evaluate(() => performance.getEntriesByType('resource').some((e) => /\.glb/.test(e.name)))))
+await go(p, 0.02); await waitReady(p)
+await go(p, (1 + 0.5) / 6, 700)
+ok('home: 3D journey works (step 02)', (await mode(p)) === '3d' && (await label(p)) === 'Step 02 of 06')
+ok('home: "More about us" links to About', (await p.getAttribute('[data-testid=journey-section] a[href="/about"]', 'href')) === '/about')
+await p.screenshot({ path: `${OUT}home-step-2.png` })
+ok('no console errors (home)', p.errs.length === 0, p.errs.join(' | '))
+await p.context().close()
+p = await open({}, '/bn')
+ok('home BN: "আমরা যেভাবে কাজ করি" and Bangla link to About', (await p.textContent('[data-testid=journey-section]')).includes('আমরা যেভাবে কাজ করি') && (await p.getAttribute('[data-testid=journey-section] a[href="/bn/about"]', 'href')) === '/bn/about')
+await p.context().close()
+
 await b.close()
 console.log(results.join('\n'))
 const failed = results.filter((x) => x.startsWith('FAIL')).length
