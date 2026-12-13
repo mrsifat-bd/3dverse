@@ -91,7 +91,7 @@ export default function ShopBrowser({ products, categories = [], initialQuery = 
           data-testid="category-boxes"
           onScroll={updateEdge}
           // On phones a soft fade on the right shows there are more boxes to swipe to.
-          className={`-mx-4 grid snap-x grid-flow-col grid-rows-2 auto-cols-max gap-2 overflow-x-auto scroll-px-4 px-4 pb-2 [scrollbar-width:thin] sm:mx-0 sm:flex sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0 sm:[mask-image:none] ${moreRight ? '[mask-image:linear-gradient(to_right,#000_80%,transparent)]' : ''}`}
+          className={`-mx-4 grid snap-x grid-flow-col grid-rows-2 auto-cols-max gap-2 overflow-x-auto scroll-px-4 px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:mx-0 sm:flex sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0 sm:[mask-image:none] ${moreRight ? '[mask-image:linear-gradient(to_right,#000_80%,transparent)]' : ''}`}
         >
           <CategoryBox active={category === 'all'} onClick={() => setCategory('all')} Icon={LayoutGrid}
             name={t('shop.allCategories')} count={formatNumber(products.length, lang)} />
