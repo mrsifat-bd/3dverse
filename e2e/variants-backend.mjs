@@ -116,85 +116,80 @@ async function context(opts = {}) {
   return p
 }
 
-// ---------- 1. Admin: Mini Skeleton sizes, prices, image, switch on ----------
+// ---------- 1. Admin: Mini Skeleton as a simple list ----------
 let p = await context()
 await p.goto(B + '/admin/products/p-mini', { waitUntil: 'networkidle' }); await p.waitForTimeout(1200)
 const ed = p.getByTestId('variants-editor')
-ok('admin: Product Variants section shows Size 24 cm / 34 cm', await ed.isVisible() && (await ed.getByTestId('variant-row').count()) === 2)
-ok('admin: prices not set, both off, variants off (product sells at ৳700)', (await p.inputValue('#price-mv-24')) === '' && (await p.inputValue('#price-mv-34')) === '' && /main price \(৳700\)/.test(await ed.innerText()))
+const rows = () => ed.getByTestId('variant-row')
+ok('admin: simple list — default (this product) 24 cm, then 34 cm', await ed.isVisible() && (await ed.getAttribute('data-mode')) === 'simple' && (await rows().count()) === 2 &&
+  (await rows().first().getAttribute('data-default')) === 'true' && (await rows().first().getByLabel('Name customers see').inputValue()) === '24 cm' && (await rows().nth(1).getByLabel('Name customers see').inputValue()) === '34 cm')
+ok('admin: prices not set, variants off (product sells at ৳700)', (await p.inputValue('#price-mv-24')) === '' && (await p.inputValue('#price-mv-34')) === '' && /main price \(৳700\)/.test(await ed.innerText()))
+ok('admin: no option groups or combination pickers to learn', (await ed.getByRole('button', { name: /Add option|Add combination|Add all/ }).count()) === 0 && (await ed.locator('select').count()) === 0)
 await ed.scrollIntoViewIfNeeded()
 await p.screenshot({ path: OUT + '/11-admin-mini-skeleton-before.png', fullPage: true })
-// switching on without a price is refused in the form
-await ed.getByTestId('variant-row').first().getByRole('switch').click()
-ok('admin: switching a size on without a price shows a clear message', (await ed.getByText('Add a price, or switch this combination off.', { exact: true }).count()) === 1 && /"24 cm": Add a price/.test(await ed.getByTestId('variants-problems').innerText()))
-await p.fill('#price-mv-24', '650'); await p.fill('#price-mv-34', '950') // QA values only
-await ed.getByTestId('variant-row').nth(1).getByRole('switch').click()
-await p.locator('#avail-mv-24').selectOption('in_stock')
-// Drag & drop a photo onto the 34 cm combination (same server pipeline as product photos).
+// both rows were hidden by the migration: show them again
+while (await ed.getByRole('button', { name: /Show again/ }).count()) await ed.getByRole('button', { name: /Show again/ }).first().click()
+await p.locator('#variants-enabled').click()
+ok('admin: a row without a price says so plainly', (await rows().nth(1).getByText('Add a price.', { exact: true }).count()) === 1 && /"34 cm": Add a price/.test(await ed.getByTestId('variant-problems').innerText()))
+await rows().first().getByRole('button', { name: 'Use the main price ৳700' }).click()
+ok('admin: the default takes the main price with one tap', (await p.inputValue('#price-mv-24')) === '700')
+await p.fill('#price-mv-34', '950') // QA value only
+// Drag & drop a photo onto 34 cm (same server pipeline as product photos).
 const dropB64 = readFileSync(S + '/fixtures/photo-b.png').toString('base64')
 const dt = await p.evaluateHandle((b64) => { const bin = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)); const d = new DataTransfer(); d.items.add(new File([bin], 'photo-b.png', { type: 'image/png' })); return d }, dropB64)
-await ed.getByTestId('variant-row').nth(1).getByTestId('variant-dropzone').dispatchEvent('drop', { dataTransfer: dt }); await p.waitForTimeout(800)
-ok('admin: photo dropped on 34 cm only (drag & drop, same upload pipeline)', db.uploads === 1 && (await ed.getByTestId('variant-row').nth(1).getByText('Drag a new photo here, or click to replace').count()) === 1 && (await ed.getByTestId('variant-row').first().getByText(/main product photo is shown/).count()) === 1)
-ok('admin: 24 cm (first, priced, on) is marked Default', (await ed.getByTestId('variant-row').first().getAttribute('data-default')) === 'true' && (await ed.getByTestId('default-badge').count()) === 1)
-await p.locator('#variants-enabled').click()
+await rows().nth(1).getByTestId('variant-dropzone').dispatchEvent('drop', { dataTransfer: dt }); await p.waitForTimeout(800)
+ok('admin: photo dropped on 34 cm; the default uses the main photos', db.uploads === 1 && (await rows().nth(1).getByText('Drag a new photo here, or click to replace').count()) === 1 && (await rows().first().getByText(/Uses the main product photos/).count()) === 1)
+// live preview: tap 34 cm, see its price
+const pv = ed.getByTestId('variant-preview')
+await pv.getByRole('button', { name: '34 cm' }).click()
+ok('admin: preview shows what customers see (tap 34 cm → ৳950)', /Choose Size/.test(await pv.innerText()) && /৳950/.test(await pv.innerText()))
+ok('admin: no problems left', (await ed.getByTestId('variant-problems').count()) === 0)
 await p.screenshot({ path: OUT + '/12-admin-mini-skeleton-priced.png', fullPage: true })
+await ed.screenshot({ path: OUT + '/12b-editor-mini-skeleton.png' })
 await p.getByRole('button', { name: 'Save changes' }).click()
 await p.waitForURL('**/admin/products', { timeout: 10000 }).catch(() => {})
 const save = db.saves.at(-1)?.p_config
-ok('admin save: one call with both sizes, same ids, prices, photo and switched on', save && save.enabled === true && JSON.stringify(save.variants.map((v) => [v.id, v.price, v.active, v.values, v.image_url ? 'img' : null])) === JSON.stringify([['mv-24', 650, true, ['v-24'], null], ['mv-34', 950, true, ['v-34'], 'img']]), JSON.stringify(save))
-ok('admin save: the product\'s own price (৳700) is not changed', db.productUpdates.length === 1 && db.productUpdates[0].price === 700, JSON.stringify(db.productUpdates[0] || {}).slice(0, 80))
+ok('admin save: one call, same ids, default first, prices, photo, on', save && save.enabled === true && JSON.stringify(save.variants.map((v) => [v.id, v.price, v.active, v.values, v.image_url ? 'img' : null])) === JSON.stringify([['mv-24', 700, true, ['v-24'], null], ['mv-34', 950, true, ['v-34'], 'img']]), JSON.stringify(save))
+ok('admin save: the product\'s own price (৳700) is not changed', db.productUpdates.length === 1 && Number(db.productUpdates[0].price) === 700, JSON.stringify(db.productUpdates[0] || {}).slice(0, 80))
 ok('no console errors (admin Mini Skeleton)', p.errs.length === 0, p.errs.join(' | '))
 
-// ---------- 2. Admin: second product with Size + Color ----------
+// ---------- 2. Admin: a product with no variants yet ----------
 await p.goto(B + '/admin/products/p-pot', { waitUntil: 'networkidle' }); await p.waitForTimeout(1200)
 const ed2 = p.getByTestId('variants-editor')
-ok('admin: empty state explains what to do', /No options yet/.test(await ed2.innerText()))
-await ed2.getByRole('button', { name: /Add option/ }).click()
-const g1 = ed2.getByTestId('variant-group').first()
-ok('admin: a new option starts with empty names (example shown only as a grey hint)', (await g1.getByLabel('Option name').inputValue()) === '' && (await g1.getByLabel('Name in Bangla (optional)').inputValue()) === '')
-await g1.getByLabel('Option name').fill('Size'); await g1.getByLabel('Name in Bangla (optional)').fill('সাইজ')
-await g1.getByRole('textbox', { name: 'Size value 1', exact: true }).fill('Small')
-await g1.getByRole('button', { name: /Add value/ }).click()
-await g1.getByRole('textbox', { name: 'Size value 2', exact: true }).fill('Large')
-await ed2.getByRole('button', { name: /Add option/ }).click()
-const g2 = ed2.getByTestId('variant-group').nth(1)
-await g2.getByLabel('Option name').fill('Color'); await g2.getByLabel('Name in Bangla (optional)').fill('রং')
-await g2.getByRole('textbox', { name: 'Color value 1', exact: true }).fill('White')
-await g2.getByRole('button', { name: /Add value/ }).click()
-await g2.getByRole('textbox', { name: 'Color value 2', exact: true }).fill('Black')
-ok('admin: nothing is generated automatically (0 combinations after adding options)', (await ed2.getByTestId('variant-row').count()) === 0)
-ok('admin: "Add all 4 combinations" is offered for 2 sizes × 2 colours', (await ed2.getByRole('button', { name: 'Add all 4 combinations' }).count()) === 1)
-for (const [size, color, price, avail] of [['Small', 'White', '300', 'in_stock'], ['Small', 'Black', '320', 'out_of_stock'], ['Large', 'White', '450', 'in_stock']]) {
-  await ed2.getByRole('button', { name: /Add combination/ }).click()
-  const row = ed2.getByTestId('variant-row').last()
-  const sels = row.locator('select')
-  await sels.nth(0).selectOption({ label: size }); await sels.nth(1).selectOption({ label: color })
-  await row.getByLabel('Price (৳)').fill(price); await sels.nth(2).selectOption(avail)
-  ok(`admin: new combination ${size} / ${color} starts switched on`, (await row.getByRole('switch').getAttribute('aria-checked')) === 'true')
-}
-// duplicate
-await ed2.getByRole('button', { name: /Add combination/ }).click()
-const dup = ed2.getByTestId('variant-row').last()
-await dup.locator('select').nth(0).selectOption({ label: 'Large' }); await dup.locator('select').nth(1).selectOption({ label: 'White' })
-ok('admin: duplicate combination is flagged', (await ed2.getByText('This combination is already in the list.', { exact: true }).count()) === 1)
+const rows2 = () => ed2.getByTestId('variant-row')
+ok('admin: off and empty, one switch to start', (await rows2().count()) === 0 && /Switch on to add versions/.test(await ed2.innerText()))
 await p.locator('#variants-enabled').click()
+ok('admin: switching on gives the default (main price ৳300) + one empty variant, cursor in its name', (await rows2().count()) === 2 && (await rows2().first().locator('input[type=number]').inputValue()) === '300' &&
+  await rows2().nth(1).getByLabel('Name customers see').evaluate((el) => el === document.activeElement))
+await ed2.getByLabel('Title above the buttons').fill('Size'); await ed2.getByLabel('Title in Bangla (optional)').fill('সাইজ')
+await rows2().first().getByLabel('Name customers see').fill('Small'); await rows2().first().getByLabel('Name in Bangla (optional)').fill('ছোট')
+await rows2().nth(1).getByLabel('Name customers see').fill('Large'); await rows2().nth(1).locator('input[type=number]').fill('450')
+await rows2().nth(1).getByLabel('Name customers see').press('Enter')
+ok('admin: Enter on the last name adds the next variant', (await rows2().count()) === 3)
+await rows2().nth(2).getByLabel('Name customers see').fill('large'); await rows2().nth(2).locator('input[type=number]').fill('500')
+ok('admin: same name twice is flagged', (await ed2.getByText('Two variants are both called "large".', { exact: true }).count()) >= 1)
 await p.getByRole('button', { name: 'Save changes' }).click(); await p.waitForTimeout(600)
 ok('admin: the product is not saved while the variants have a problem', db.saves.length === 1 && (await p.getByTestId('form-error-bottom').innerText()).includes('Product Variants'))
-await dup.getByRole('button', { name: /Delete/ }).click()
+await rows2().nth(2).getByLabel('Name customers see').fill('Extra Large')
+await rows2().nth(2).getByRole('switch').click() // out of stock
 await ed2.scrollIntoViewIfNeeded()
-await p.screenshot({ path: OUT + '/13-admin-size-color.png', fullPage: true })
+await p.screenshot({ path: OUT + '/13-admin-simple-new.png', fullPage: true })
+await ed2.screenshot({ path: OUT + '/13b-editor-new.png' })
 await p.getByRole('button', { name: 'Save changes' }).click()
 await p.waitForURL('**/admin/products', { timeout: 10000 }).catch(() => {})
 const s2 = db.saves.at(-1)?.p_config
-ok('admin save: 2 option groups and exactly the 3 combinations made', s2 && s2.groups.length === 2 && s2.groups[1].name_bn === 'রং' && s2.variants.length === 3 && s2.variants[1].availability === 'out_of_stock' && s2.variants.every((v) => v.values.length === 2), JSON.stringify(s2).slice(0, 300))
+ok('admin save: one title, three variants in list order, default at the main price', s2 && s2.groups.length === 1 && s2.groups[0].name === 'Size' && s2.groups[0].name_bn === 'সাইজ' &&
+  JSON.stringify(s2.groups[0].values.map((v) => [v.value, v.value_bn])) === JSON.stringify([['Small', 'ছোট'], ['Large', ''], ['Extra Large', '']]) &&
+  JSON.stringify(s2.variants.map((v) => [v.price, v.availability, v.active])) === JSON.stringify([[300, 'in_stock', true], [450, 'in_stock', true], [500, 'out_of_stock', true]]), JSON.stringify(s2).slice(0, 400))
+ok('admin save: Plant Pot main price stays ৳300', Number(db.productUpdates.at(-1).price) === 300)
 // server-side refusal is shown to the admin
 await p.goto(B + '/admin/products/p-pot', { waitUntil: 'networkidle' }); await p.waitForTimeout(1200)
 await p.route(SB + '/rest/v1/rpc/admin_save_product_variants', (r) => r.fulfill({ status: 400, contentType: 'application/json', body: JSON.stringify({ message: 'A combination you removed has been ordered before, so it can\'t be deleted. Switch it off instead.', code: 'P0001' }) }))
-await p.getByTestId('variants-editor').getByTestId('variant-row').last().getByRole('button', { name: /Delete/ }).click()
+await p.getByTestId('variants-editor').getByTestId('variant-row').last().getByRole('button', { name: /^Delete/ }).click()
 await p.getByRole('button', { name: 'Save changes' }).click(); await p.waitForTimeout(800)
 ok('admin: a refusal from the database is shown, admin stays on the page', /variants were not: A combination you removed has been ordered before/.test(await p.getByTestId('form-error-bottom').innerText()) && /\/admin\/products\/p-pot/.test(p.url()))
 await p.unroute(SB + '/rest/v1/rpc/admin_save_product_variants')
-ok('no console errors (admin Size + Color)', p.errs.length === 0, p.errs.join(' | '))
+ok('no console errors (admin new product variants)', p.errs.length === 0, p.errs.join(' | '))
 await p.context().close()
 
 // ---------- 3. Logged-in cart + checkout ----------
@@ -260,6 +255,7 @@ p = await context(devices['iPhone 13'])
 await p.goto(B + '/admin/products/p-mini', { waitUntil: 'networkidle' }); await p.waitForTimeout(1200)
 await p.getByTestId('variants-editor').scrollIntoViewIfNeeded()
 await p.screenshot({ path: OUT + '/18-mobile-admin-variants.png' })
+await p.getByTestId('variants-editor').screenshot({ path: OUT + '/18b-mobile-editor.png' })
 ok('mobile admin: no horizontal scroll', await p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1))
 await p.goto(B + '/checkout', { waitUntil: 'networkidle' }); await p.waitForTimeout(800)
 await p.screenshot({ path: OUT + '/19-mobile-checkout.png' })

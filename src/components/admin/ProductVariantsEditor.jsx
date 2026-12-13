@@ -241,7 +241,7 @@ function VariantRow({ state, v, i, problem, isDefault, canBeDefault, productImag
 // Photo of one combination: drag & drop, click to browse, or reuse one of the
 // product's photos. Uploads go through the same server pipeline as product
 // photos (checked, metadata removed, stored as optimised WebP).
-function VariantPhoto({ title, url, productImages, onChange }) {
+export function VariantPhoto({ title, url, productImages, onChange }) {
   const [stage, setStage] = useState(null) // null | 'preparing' | 'uploading' | 'processing'
   const [progress, setProgress] = useState(0)
   const [error, setError] = useState('')
@@ -298,7 +298,7 @@ function VariantPhoto({ title, url, productImages, onChange }) {
             {busy ? status : dragOver ? 'Drop the photo to upload' : url ? 'Drag a new photo here, or click to replace' : 'Drag & drop a photo here, or click to browse'}
           </span>
           <span className="mt-0.5 block text-stone">
-            {url ? 'Shown when a customer picks this combination.' : 'Until you add one, the main product photo is shown.'} JPG, PNG or WebP up to 30 MB, saved as optimised WebP with photo details (camera, location) removed.
+            {url ? 'Shown when a customer picks this one.' : 'Until you add one, the main product photo is shown.'} JPG, PNG or WebP up to 30 MB, saved as optimised WebP with photo details (camera, location) removed.
           </span>
         </span>
       </div>

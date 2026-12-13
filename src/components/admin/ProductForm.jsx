@@ -9,7 +9,8 @@ import { CATEGORIES as FALLBACK_CATEGORIES } from '@/lib/config'
 import { OLD_CATEGORY } from '@/lib/categorySplit'
 import { getAllCategories } from '@/lib/categories'
 import ProductVariantsEditor from '@/components/admin/ProductVariantsEditor'
-import { EMPTY_VARIANTS, loadVariants, saveVariants, validateVariants, variantsAvailable } from '@/lib/adminVariants'
+import SimpleVariantsEditor from '@/components/admin/SimpleVariantsEditor'
+import { EMPTY_VARIANTS, loadVariants, saveVariants, validateAnyVariants, isSimpleVariants, variantsAvailable } from '@/lib/adminVariants'
 import { slugify, parseTags, tagText } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
@@ -70,6 +71,7 @@ export default function ProductForm({ initial }) {
   const [variants, setVariants] = useState(null)
   const [variantsStatus, setVariantsStatus] = useState('loading')
   const variantsBase = useRef(null)
+  const onVariantsChange = (v) => { setVariants(v); setError((e) => (e === 'Please fix the Product Variants section first.' ? '' : e)) }
   useEffect(() => {
     let alive = true
     ;(async () => {
@@ -226,7 +228,7 @@ export default function ProductForm({ initial }) {
     }
     const variantsReady = variantsStatus === 'ready' && variants
     if (variantsReady) {
-      const v = validateVariants(variants)
+      const v = validateAnyVariants(variants)
       if (v.form.length || Object.keys(v.rows).length) {
         setError('Please fix the Product Variants section first.')
         // Take the admin straight to the first combination that needs attention.
@@ -510,7 +512,11 @@ export default function ProductForm({ initial }) {
       </div>
 
       {variantsStatus === 'ready' && variants && (
-        <ProductVariantsEditor value={variants} onChange={(v) => { setVariants(v); setError((e) => (e === 'Please fix the Product Variants section first.' ? '' : e)) }} basePrice={form.price} productImages={images} />
+        isSimpleVariants(variants) ? (
+          <SimpleVariantsEditor value={variants} onChange={onVariantsChange} basePrice={form.price} onBasePriceChange={(p) => set('price', p)} productImages={images} />
+        ) : (
+          <ProductVariantsEditor value={variants} onChange={onVariantsChange} basePrice={form.price} productImages={images} />
+        )
       )}
       {variantsStatus === 'loading' && initial?.id && (
         <p className="flex items-center gap-2 border-t border-line pt-6 text-xs text-stone"><Loader2 className="h-4 w-4 animate-spin" /> Loading variants…</p>

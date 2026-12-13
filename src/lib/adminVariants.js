@@ -162,3 +162,91 @@ export async function variantsAvailable() {
   const { data, error } = await supabase.rpc('variants_ready')
   return !error && data === true
 }
+
+// ---- Simple mode -------------------------------------------------------------
+// Most products have one kind of choice (24 cm / 34 cm). The simple editor shows
+// them as a plain list: the first row is the product itself (the default, at
+// the main price and main photo), each other row is a name, a price and an
+// optional photo. Underneath it is the same data: one option group whose values
+// are the row names, one variant per row, in list order.
+
+export const SIMPLE_TITLE = { name: 'Option', name_bn: 'অপশন' }
+export const isSimpleVariants = (state) => (state?.groups?.length || 0) <= 1
+
+// Rows of the simple list: each variant with its name (its value in the group).
+export function simpleRows(state) {
+  const g = state.groups[0]
+  return state.variants.map((v) => {
+    const val = g?.values.find((x) => x.key === v.values[g.key]) || null
+    return { v, val, name: val?.value || '', name_bn: val?.value_bn || '' }
+  })
+}
+
+// Keep the group's values in the same order as the rows, and drop values that
+// no row uses (so the shop never shows a name that can't be bought).
+export function syncSimple(state) {
+  const g = state.groups[0]
+  if (!g) return state
+  const used = state.variants.map((v) => g.values.find((x) => x.key === v.values[g.key])).filter(Boolean)
+  return { ...state, groups: [{ ...g, values: used }] }
+}
+
+// A new row: a fresh name value + a variant that is on and in stock.
+export function addSimpleRow(state, { price = '', name = '' } = {}) {
+  let groups = state.groups
+  if (!groups.length) groups = [{ key: newKey('g'), name: SIMPLE_TITLE.name, name_bn: SIMPLE_TITLE.name_bn, values: [] }]
+  const g = groups[0]
+  const val = { key: newKey('v'), value: name, value_bn: '' }
+  const row = { ...blankVariant({ [g.key]: val.key }), price: price === '' || price == null ? '' : String(price) }
+  return { ...state, groups: [{ ...g, values: [...g.values, val] }], variants: [...state.variants, row] }
+}
+
+export function setSimpleName(state, variantKey, patch) {
+  const g = state.groups[0]
+  const v = state.variants.find((x) => x.key === variantKey)
+  if (!g || !v) return state
+  let valKey = v.values[g.key]
+  let values = g.values
+  let variants = state.variants
+  if (!values.some((x) => x.key === valKey)) {
+    // A row without a name value yet (old data): give it one.
+    valKey = newKey('v')
+    values = [...values, { key: valKey, value: '', value_bn: '' }]
+    variants = variants.map((x) => (x.key === variantKey ? { ...x, values: { [g.key]: valKey } } : x))
+  }
+  values = values.map((x) => (x.key === valKey ? { ...x, ...patch } : x))
+  return syncSimple({ ...state, groups: [{ ...g, values }], variants })
+}
+
+export function removeSimpleRow(state, variantKey) {
+  return syncSimple({ ...state, variants: state.variants.filter((v) => v.key !== variantKey) })
+}
+
+// Plain-language checks for the simple list. Same shape as validateVariants().
+export function validateSimpleVariants(state) {
+  const form = []
+  const rows = {}
+  if (!state) return { form, rows }
+  const g = state.groups[0]
+  if (g && !g.name.trim()) form.push('Give the choice a title, for example Size or Color.')
+  const seen = {}
+  simpleRows(state).forEach(({ v, name }, i) => {
+    const label = i === 0 ? 'The default (this product)' : name.trim() ? `"${name.trim()}"` : `Variant ${i + 1}`
+    const price = String(v.price).trim()
+    let msg = ''
+    if (!name.trim()) msg = i === 0 ? 'Give the default a name, for example 24 cm.' : 'Give this variant a name, for example 34 cm.'
+    else if (seen[name.trim().toLowerCase()]) msg = `Two variants are both called "${name.trim()}".`
+    else if (price !== '' && !(Number(price) > 0 && Number.isInteger(Number(price)))) msg = 'Price must be a whole number of taka above 0.'
+    else if (v.active && price === '') msg = 'Add a price.'
+    if (name.trim()) seen[name.trim().toLowerCase()] = true
+    if (msg) { rows[v.key] = msg; form.push(`${label}: ${msg}`) }
+  })
+  if (state.enabled && !state.variants.some((v) => v.active && String(v.price).trim() !== '')) {
+    form.push('Variants are on, but there is nothing to buy yet. Add a variant with a name and price, or turn variants off.')
+  } else if (state.enabled && state.variants.length < 2) {
+    form.push('Variants are on with only the default. Add at least one more variant, or turn variants off.')
+  }
+  return { form, rows }
+}
+
+export const validateAnyVariants = (state) => (isSimpleVariants(state) ? validateSimpleVariants(state) : validateVariants(state))
