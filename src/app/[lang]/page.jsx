@@ -1,6 +1,7 @@
 import Link from '@/components/LocalizedLink'
-import { ArrowRight, Flame } from 'lucide-react'
-import { categoryIcon } from '@/lib/categoryIcons'
+import { ArrowRight } from 'lucide-react'
+import CategoryIcon from '@/components/CategoryIcon'
+import { categoryStyle } from '@/lib/categoryIcons'
 import { SITE_URL } from '@/lib/config'
 import { faqFor } from '@/lib/faq'
 import { getServerT, getContent } from '@/i18n/server'
@@ -37,12 +38,12 @@ export default async function Home(props) {
   const [featured, s, cats] = await Promise.all([getFeaturedProducts(8), getSettings(), getPublicCategories()])
   const catNames = Object.fromEntries(cats.map((c) => [c.slug, localized(c, 'name', lang)]))
   const CATEGORY_CARDS = [
-    { name: t('home.popularTitle'), blurb: t('home.popularBlurb'), href: '/shop?popular=1', Icon: Flame, featured: true },
+    { name: t('home.popularTitle'), blurb: t('home.popularBlurb'), href: '/shop?popular=1', slug: 'popular', featured: true },
     ...nonEmptyCategories(cats).map((c) => ({
       name: localized(c, 'name', lang),
       blurb: (lang === 'bn' && blurbs[c.slug]) || c.blurb,
       href: `/category/${c.slug}`,
-      Icon: categoryIcon(c.slug),
+      slug: c.slug,
     })),
   ]
 
@@ -146,11 +147,9 @@ export default async function Home(props) {
             <StaggerItem key={c.href} index={i} className="w-full sm:w-[calc(50%-0.5rem)] lg:w-[calc(33.333%-0.667rem)]">
               <Link
                 href={c.href}
-                className={`group block h-full rounded-2xl border bg-paper p-6 transition duration-300 hover:-translate-y-1.5 hover:border-clay/40 hover:shadow-xl hover:shadow-black/5 active:scale-[0.99] ${c.featured ? 'border-clay/40' : 'border-line'}`}
+                className={`cat-tone-${categoryStyle(c.slug).tone} group block h-full rounded-2xl border bg-paper p-6 transition duration-300 hover:-translate-y-1.5 hover:border-[color:color-mix(in_srgb,var(--cat)_45%,transparent)] hover:shadow-xl hover:shadow-black/5 active:scale-[0.99] ${c.featured ? 'border-clay/40' : 'border-line'}`}
               >
-                <span className="mb-4 grid h-11 w-11 place-items-center rounded-xl bg-clay/10 text-clay transition-transform duration-300 group-hover:scale-110">
-                  <c.Icon className="h-5 w-5" />
-                </span>
+                <CategoryIcon slug={c.slug} size="lg" className="mb-4" />
                 <h3 className="font-display text-lg font-semibold text-ink transition-colors group-hover:text-clay">{c.name}</h3>
                 <p className="mt-2 text-sm text-stone">{c.blurb}</p>
                 <span className="mt-4 inline-flex items-center gap-1 text-sm font-medium text-clay">{t('home.explore')} <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" /></span>

@@ -245,3 +245,133 @@
 .sk-scroll { scrollbar-width: thin; scrollbar-color: rgb(var(--stone) / 0.5) transparent; }
 .sk-noscrollbar { scrollbar-width: none; }
 .sk-noscrollbar::-webkit-scrollbar { display: none; }
+
+/* ---- Category icons (Shop boxes + Home cards) --------------------------------------
+   Each tone sets --cat: a deeper shade on light backgrounds, a lighter one in dark
+   mode, so the icon stays clearly visible in both. The tile is a soft tint of the
+   colour; on hover it deepens and glows, and when the box is picked it fills with
+   the colour. Each icon has its own small motion that matches what it shows. */
+.cat-tone-clay { --cat: rgb(var(--clay)); }
+.cat-tone-flame { --cat: #dc4a12; } .dark .cat-tone-flame { --cat: #ff8a4c; }
+.cat-tone-rose { --cat: #e11d48; } .dark .cat-tone-rose { --cat: #fb7185; }
+.cat-tone-amber { --cat: #b45309; } .dark .cat-tone-amber { --cat: #fbbf24; }
+.cat-tone-orange { --cat: #c2410c; } .dark .cat-tone-orange { --cat: #fb923c; }
+.cat-tone-blue { --cat: #2563eb; } .dark .cat-tone-blue { --cat: #60a5fa; }
+.cat-tone-cyan { --cat: #0e7490; } .dark .cat-tone-cyan { --cat: #22d3ee; }
+.cat-tone-indigo { --cat: #4f46e5; } .dark .cat-tone-indigo { --cat: #818cf8; }
+.cat-tone-violet { --cat: #7c3aed; } .dark .cat-tone-violet { --cat: #a78bfa; }
+.cat-tone-gold { --cat: #a16207; } .dark .cat-tone-gold { --cat: #facc15; }
+.cat-tone-brown { --cat: #9a5b2e; } .dark .cat-tone-brown { --cat: #e0a878; }
+.cat-tone-sky { --cat: #0369a1; } .dark .cat-tone-sky { --cat: #38bdf8; }
+.cat-tone-teal { --cat: #0f766e; } .dark .cat-tone-teal { --cat: #2dd4bf; }
+.cat-tone-lime { --cat: #4d7c0f; } .dark .cat-tone-lime { --cat: #a3e635; }
+.cat-tone-pink { --cat: #db2777; } .dark .cat-tone-pink { --cat: #f472b6; }
+.cat-tone-emerald { --cat: #047857; } .dark .cat-tone-emerald { --cat: #34d399; }
+.cat-tone-fuchsia { --cat: #a21caf; } .dark .cat-tone-fuchsia { --cat: #e879f9; }
+
+.cat-tile {
+  color: var(--cat);
+  background: color-mix(in srgb, var(--cat) 13%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--cat) 18%, transparent);
+  transition: background-color 0.25s ease, box-shadow 0.3s ease, transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), color 0.25s ease;
+}
+.group:hover .cat-tile, .group:focus-visible .cat-tile {
+  background: color-mix(in srgb, var(--cat) 22%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--cat) 35%, transparent), 0 6px 16px -6px color-mix(in srgb, var(--cat) 70%, transparent);
+  transform: translateY(-1px) scale(1.08);
+}
+/* Picked box: the tile fills with its colour (icon in the page colour on top). */
+[aria-pressed='true'] .cat-tile {
+  background: var(--cat);
+  color: rgb(var(--paper));
+  box-shadow: 0 6px 16px -6px color-mix(in srgb, var(--cat) 80%, transparent);
+}
+.cat-icon { transform-box: fill-box; transform-origin: center; will-change: auto; }
+
+/* Motions: looping gently while hovered/focused, played once when picked. */
+.group:hover .cat-icon, .group:focus-visible .cat-icon { animation-duration: var(--cat-dur, 1.4s); animation-iteration-count: infinite; animation-timing-function: ease-in-out; }
+[aria-pressed='true'] .cat-icon { animation-duration: var(--cat-dur, 1.4s); animation-iteration-count: 1; animation-timing-function: ease-in-out; }
+.group:hover .cat-anim-tiles, .group:focus-visible .cat-anim-tiles, [aria-pressed='true'] .cat-anim-tiles { animation-name: cat-tiles; }
+.group:hover .cat-anim-flicker, .group:focus-visible .cat-anim-flicker, [aria-pressed='true'] .cat-anim-flicker { animation-name: cat-flicker; --cat-dur: 0.9s; }
+.group:hover .cat-anim-beat, .group:focus-visible .cat-anim-beat, [aria-pressed='true'] .cat-anim-beat { animation-name: cat-beat; --cat-dur: 1.1s; }
+.group:hover .cat-anim-wiggle, .group:focus-visible .cat-anim-wiggle, [aria-pressed='true'] .cat-anim-wiggle { animation-name: cat-wiggle; --cat-dur: 1.2s; }
+.group:hover .cat-anim-write, .group:focus-visible .cat-anim-write, [aria-pressed='true'] .cat-anim-write { animation-name: cat-write; --cat-dur: 1.1s; }
+.group:hover .cat-anim-buzz, .group:focus-visible .cat-anim-buzz, [aria-pressed='true'] .cat-anim-buzz { animation-name: cat-buzz; --cat-dur: 1.3s; }
+.group:hover .cat-anim-screen, .group:focus-visible .cat-anim-screen, [aria-pressed='true'] .cat-anim-screen { animation-name: cat-screen; --cat-dur: 1.6s; }
+.group:hover .cat-anim-spin, .group:focus-visible .cat-anim-spin, [aria-pressed='true'] .cat-anim-spin { animation-name: cat-spin; --cat-dur: 1.6s; }
+.group:hover .cat-anim-glow, .group:focus-visible .cat-anim-glow, [aria-pressed='true'] .cat-anim-glow { animation-name: cat-glow; --cat-dur: 1.5s; }
+.group:hover .cat-anim-swing, .group:focus-visible .cat-anim-swing, [aria-pressed='true'] .cat-anim-swing { animation-name: cat-swing; --cat-dur: 1.6s; transform-origin: 50% 0%; }
+.group:hover .cat-anim-swim, .group:focus-visible .cat-anim-swim, [aria-pressed='true'] .cat-anim-swim { animation-name: cat-swim; --cat-dur: 1.3s; }
+.group:hover .cat-anim-bob, .group:focus-visible .cat-anim-bob, [aria-pressed='true'] .cat-anim-bob { animation-name: cat-bob; --cat-dur: 1.6s; }
+.group:hover .cat-anim-grow, .group:focus-visible .cat-anim-grow, [aria-pressed='true'] .cat-anim-grow { animation-name: cat-grow; --cat-dur: 1.5s; transform-origin: 50% 100%; }
+.group:hover .cat-anim-hop, .group:focus-visible .cat-anim-hop, [aria-pressed='true'] .cat-anim-hop { animation-name: cat-hop; --cat-dur: 1s; transform-origin: 50% 100%; }
+.group:hover .cat-anim-rock, .group:focus-visible .cat-anim-rock, [aria-pressed='true'] .cat-anim-rock { animation-name: cat-rock; --cat-dur: 1.8s; }
+.group:hover .cat-anim-sparkle, .group:focus-visible .cat-anim-sparkle, [aria-pressed='true'] .cat-anim-sparkle { animation-name: cat-sparkle; --cat-dur: 1.2s; transform-origin: 20% 80%; }
+
+/* "All": the grid turns a quarter and settles. */
+@keyframes cat-tiles { 0% { transform: rotate(0) scale(1); } 45% { transform: rotate(90deg) scale(0.85); } 70%, 100% { transform: rotate(90deg) scale(1); } }
+/* Popular: the flame flickers and flares. */
+@keyframes cat-flicker {
+  0%, 100% { transform: scale(1, 1) skewX(0); filter: drop-shadow(0 0 0 transparent); }
+  30% { transform: scale(0.94, 1.12) skewX(-4deg); filter: drop-shadow(0 -1px 4px var(--cat)); }
+  60% { transform: scale(1.04, 0.96) skewX(3deg); }
+}
+/* Medical: a heartbeat. */
+@keyframes cat-beat { 0%, 40%, 100% { transform: scale(1); } 12% { transform: scale(1.22); } 24% { transform: scale(1.04); } 32% { transform: scale(1.14); } }
+/* Bones: a playful wiggle. */
+@keyframes cat-wiggle { 0%, 100% { transform: rotate(0); } 20% { transform: rotate(-16deg); } 40% { transform: rotate(12deg); } 60% { transform: rotate(-7deg); } 80% { transform: rotate(3deg); } }
+/* Pen holder / desk: the pen writes a little line. */
+@keyframes cat-write {
+  0%, 100% { transform: translate(0, 0) rotate(0); }
+  20% { transform: translate(-2px, 1px) rotate(-8deg); } 40% { transform: translate(1px, -1px) rotate(4deg); }
+  60% { transform: translate(-1px, 1.5px) rotate(-6deg); } 80% { transform: translate(2px, 0) rotate(3deg); }
+}
+/* Phone stand: the phone buzzes like a notification. */
+@keyframes cat-buzz {
+  0%, 45%, 100% { transform: rotate(0) translateX(0); }
+  5% { transform: rotate(-9deg) translateX(-1px); } 10% { transform: rotate(9deg) translateX(1px); }
+  15% { transform: rotate(-7deg) translateX(-1px); } 20% { transform: rotate(7deg) translateX(1px); }
+  25% { transform: rotate(-4deg); } 30% { transform: rotate(0); }
+}
+/* Desktop accessories: the screen lights up. */
+@keyframes cat-screen { 0%, 100% { transform: translateY(0); filter: drop-shadow(0 0 0 transparent); } 40% { transform: translateY(-2px) scale(1.06); filter: drop-shadow(0 0 5px var(--cat)); } }
+/* Gadgets: the chip turns and settles, like it is booting. */
+@keyframes cat-spin { 0% { transform: rotate(0); } 50% { transform: rotate(180deg) scale(0.9); } 70%, 100% { transform: rotate(180deg) scale(1); } }
+/* Home decor: the lamp switches on with a warm glow. */
+@keyframes cat-glow {
+  0%, 100% { filter: drop-shadow(0 0 0 transparent); transform: scale(1); }
+  15% { filter: drop-shadow(0 0 6px var(--cat)); transform: scale(1.08); } 22% { filter: drop-shadow(0 0 1px var(--cat)); }
+  30% { filter: drop-shadow(0 0 7px var(--cat)); transform: scale(1.06); } 70% { filter: drop-shadow(0 0 5px var(--cat)); }
+}
+/* Wall decoration: the frame swings on its nail. */
+@keyframes cat-swing { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(10deg); } 50% { transform: rotate(-7deg); } 75% { transform: rotate(4deg); } }
+/* Aquarium: the fish swims. */
+@keyframes cat-swim {
+  0%, 100% { transform: translateX(0) rotate(0); } 25% { transform: translateX(2.5px) rotate(-8deg); }
+  50% { transform: translateX(0) rotate(0) scaleX(1.05); } 75% { transform: translateX(-2.5px) rotate(8deg); }
+}
+/* Aquarium accessories: the shell bobs in the water. */
+@keyframes cat-bob { 0%, 100% { transform: translateY(0) rotate(0); } 30% { transform: translateY(-3px) rotate(-6deg); } 65% { transform: translateY(1px) rotate(4deg); } }
+/* Plant pot: the sprout grows. */
+@keyframes cat-grow { 0% { transform: scale(1); } 20% { transform: scale(0.7, 0.6); } 55% { transform: scale(1.08, 1.18); } 75%, 100% { transform: scale(1); } }
+/* Gifts: the box hops with a little squash on landing. */
+@keyframes cat-hop {
+  0%, 100% { transform: translateY(0) scale(1, 1); } 15% { transform: translateY(0) scale(1.1, 0.88); }
+  40% { transform: translateY(-5px) scale(0.94, 1.08) rotate(-6deg); } 65% { transform: translateY(0) scale(1.08, 0.9); } 80% { transform: scale(1); }
+}
+/* Islamic items: the crescent rocks gently and glows. */
+@keyframes cat-rock {
+  0%, 100% { transform: rotate(0); filter: drop-shadow(0 0 0 transparent); }
+  35% { transform: rotate(-16deg); filter: drop-shadow(0 0 5px var(--cat)); } 70% { transform: rotate(8deg); filter: drop-shadow(0 0 3px var(--cat)); }
+}
+/* Customizable: the wand waves and sparkles. */
+@keyframes cat-sparkle {
+  0%, 100% { transform: rotate(0) scale(1); filter: drop-shadow(0 0 0 transparent); }
+  30% { transform: rotate(-22deg) scale(1.08); filter: drop-shadow(0 0 6px var(--cat)); } 60% { transform: rotate(14deg) scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cat-tile { transition: background-color 0.2s ease, color 0.2s ease; }
+  .group:hover .cat-tile, .group:focus-visible .cat-tile { transform: none; }
+  .cat-icon, .group:hover .cat-icon, .group:focus-visible .cat-icon, [aria-pressed='true'] .cat-icon { animation: none !important; }
+}

@@ -1,7 +1,8 @@
 'use client'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Search, Flame, LayoutGrid } from 'lucide-react'
-import { categoryIcon } from '@/lib/categoryIcons'
+import { Search, Flame } from 'lucide-react'
+import CategoryIcon from './CategoryIcon'
+import { categoryStyle } from '@/lib/categoryIcons'
 import { searchProducts, sortProducts, inCategory } from '@/lib/products'
 import ProductGrid from './ProductGrid'
 import { Select } from './ui/select'
@@ -93,12 +94,12 @@ export default function ShopBrowser({ products, categories = [], initialQuery = 
           // On phones a soft fade on the right shows there are more boxes to swipe to.
           className={`-mx-4 grid snap-x grid-flow-col grid-rows-2 auto-cols-max gap-2 overflow-x-auto scroll-px-4 px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:mx-0 sm:flex sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0 sm:[mask-image:none] ${moreRight ? '[mask-image:linear-gradient(to_right,#000_80%,transparent)]' : ''}`}
         >
-          <CategoryBox active={category === 'all'} onClick={() => setCategory('all')} Icon={LayoutGrid}
+          <CategoryBox slug="all" active={category === 'all'} onClick={() => setCategory('all')}
             name={t('shop.allCategories')} count={formatNumber(products.length, lang)} />
           {/* A category with nothing in it right now is left out (unless it is the one picked). */}
           {categories.filter((c) => counts[c.slug] > 0 || category === c.slug).map((c) => (
             <CategoryBox key={c.slug} slug={c.slug} active={category === c.slug} onClick={() => setCategory(c.slug)}
-              Icon={categoryIcon(c.slug)} name={localized(c, 'name', lang)} count={formatNumber(counts[c.slug] || 0, lang)} />
+              name={localized(c, 'name', lang)} count={formatNumber(counts[c.slug] || 0, lang)} />
           ))}
         </div>
       </div>
@@ -109,22 +110,23 @@ export default function ShopBrowser({ products, categories = [], initialQuery = 
   )
 }
 
-function CategoryBox({ active, onClick, Icon, name, count, slug }) {
+// One category box: coloured icon tile (animated on hover / when picked), name, count.
+// The box takes its category's colour for the border and count when picked.
+function CategoryBox({ active, onClick, name, count, slug }) {
+  const { tone } = categoryStyle(slug)
   return (
     <button
       type="button"
       aria-pressed={active}
       onClick={onClick}
-      data-category={slug || 'all'}
-      className={`group inline-flex min-h-[44px] snap-start items-center gap-2.5 rounded-xl border py-1.5 pl-1.5 pr-3 text-left text-sm transition duration-200 active:scale-[0.97] motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-clay ${
-        active ? 'border-clay bg-clay/10 text-ink shadow-sm' : 'border-line bg-paper text-ink hover:border-clay/40 hover:bg-clay/5'
+      data-category={slug}
+      className={`cat-tone-${tone} group inline-flex min-h-[44px] snap-start items-center gap-2.5 rounded-xl border py-1.5 pl-1.5 pr-3 text-left text-sm text-ink transition duration-200 active:scale-[0.97] motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--cat)] ${
+        active ? 'border-[color:var(--cat)] bg-[color:color-mix(in_srgb,var(--cat)_9%,rgb(var(--paper)))] shadow-sm' : 'border-line bg-paper hover:border-[color:color-mix(in_srgb,var(--cat)_45%,transparent)] hover:bg-[color:color-mix(in_srgb,var(--cat)_5%,rgb(var(--paper)))]'
       }`}
     >
-      <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-lg transition-colors ${active ? 'bg-clay text-paper' : 'bg-clay/10 text-clay group-hover:bg-clay/15'}`}>
-        <Icon className="h-4 w-4" aria-hidden="true" />
-      </span>
+      <CategoryIcon slug={slug} />
       <span className="whitespace-nowrap font-medium">{name}</span>
-      <span className={`rounded-full px-1.5 text-xs tabular-nums ${active ? 'bg-clay/15 text-clay' : 'text-stone'}`}>{count}</span>
+      <span className={`rounded-full px-1.5 text-xs tabular-nums ${active ? 'bg-[color:color-mix(in_srgb,var(--cat)_15%,transparent)] font-medium text-ink' : 'text-stone'}`}>{count}</span>
     </button>
   )
 }
