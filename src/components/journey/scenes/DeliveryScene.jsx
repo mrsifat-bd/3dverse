@@ -2,9 +2,9 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
-import { C, fadeTree, localOf, weightOf, sr, lerp } from '../lib'
+import { C, fadeTree, localOf, weightOf, sr, lerp, boneMaterial } from '../lib'
 import { contactShadowTexture } from '../useSkull'
-import { BD_OUTLINE, BD_ISLANDS, BD_CITIES } from '../bangladeshMap'
+import { BD_OUTLINE, BD_ISLANDS, BD_CITIES, BD_RIVERS, BD_ZONES } from '../bangladeshMap'
 import { LOGO_D } from '@/components/hero/logoPaths'
 
 // STEP 06 — Packing and delivery across Bangladesh. Illustrative: no real
@@ -63,6 +63,59 @@ function labelTexture() {
   })
 }
 
+// Land texture for the top of the map, drawn in map units (x east, z south):
+// paddy-green plains, drier north-west, dark green hills (Sylhet, Chattogram
+// Hill Tracts), the Sundarbans mangroves, field patchwork, rivers and a
+// sandy coast. The extruded cap's UVs are its shape coordinates (x, -z).
+const BOUNDS = (() => {
+  const xs = BD_OUTLINE.map((p) => p[0]), ys = BD_OUTLINE.map((p) => -p[1])
+  return { x0: Math.min(...xs) - 0.02, x1: Math.max(...xs) + 0.02, y0: Math.min(...ys) - 0.02, y1: Math.max(...ys) + 0.02 }
+})()
+function terrainTexture() {
+  const W2 = 1024, H2 = Math.round(1024 * (BOUNDS.y1 - BOUNDS.y0) / (BOUNDS.x1 - BOUNDS.x0))
+  const X = (x) => ((x - BOUNDS.x0) / (BOUNDS.x1 - BOUNDS.x0)) * W2
+  const Y = (z) => (1 - (-z - BOUNDS.y0) / (BOUNDS.y1 - BOUNDS.y0)) * H2
+  const R = (r) => (r / (BOUNDS.x1 - BOUNDS.x0)) * W2
+  let seed = 5
+  const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647 }
+  const t = canvas(W2, H2, (x) => {
+    x.fillStyle = '#5e8f3c'; x.fillRect(0, 0, W2, H2)
+    // field patchwork
+    for (let i = 0; i < 2600; i++) {
+      const g = 120 + Math.floor(rnd() * 50), r = 70 + Math.floor(rnd() * 40)
+      x.fillStyle = `rgba(${r},${g},${40 + Math.floor(rnd() * 25)},${0.25 + rnd() * 0.3})`
+      x.fillRect(rnd() * W2, rnd() * H2, 4 + rnd() * 14, 3 + rnd() * 10)
+    }
+    for (const z of BD_ZONES) {
+      const gr = x.createRadialGradient(X(z.at[0]), Y(z.at[1]), 0, X(z.at[0]), Y(z.at[1]), R(z.r))
+      gr.addColorStop(0, z.color); gr.addColorStop(0.6, z.color + 'cc'); gr.addColorStop(1, z.color + '00')
+      x.fillStyle = gr; x.beginPath(); x.ellipse(X(z.at[0]), Y(z.at[1]), R(z.r), R(z.r) * 1.25, 0, 0, Math.PI * 2); x.fill()
+    }
+    // sandy coast (outline stroke) and rivers
+    const path = (pts) => { x.beginPath(); pts.forEach(([px, pz], i) => (i ? x.lineTo(X(px), Y(pz)) : x.moveTo(X(px), Y(pz)))) }
+    path(BD_OUTLINE); x.closePath(); x.strokeStyle = '#d8c48f'; x.lineWidth = 7; x.stroke()
+    x.lineCap = 'round'; x.lineJoin = 'round'
+    for (const [name, pts] of Object.entries(BD_RIVERS)) {
+      const wide = ['padma', 'jamuna', 'meghna'].includes(name)
+      path(pts); x.strokeStyle = '#9fd0e8'; x.lineWidth = wide ? 11 : 6; x.stroke()
+      path(pts); x.strokeStyle = '#3f8fc2'; x.lineWidth = wide ? 7 : 3.5; x.stroke()
+    }
+  })
+  t.repeat.set(1 / (BOUNDS.x1 - BOUNDS.x0), 1 / (BOUNDS.y1 - BOUNDS.y0))
+  t.offset.set(-BOUNDS.x0 / (BOUNDS.x1 - BOUNDS.x0), -BOUNDS.y0 / (BOUNDS.y1 - BOUNDS.y0))
+  return t
+}
+// The Bay of Bengal: deep blue fading out at the edges.
+function seaTexture() {
+  return canvas(512, 512, (x) => {
+    const g = x.createRadialGradient(256, 200, 20, 256, 256, 256)
+    g.addColorStop(0, 'rgba(38,104,150,0.95)'); g.addColorStop(0.55, 'rgba(22,70,108,0.75)'); g.addColorStop(1, 'rgba(20,18,15,0)')
+    x.fillStyle = g; x.fillRect(0, 0, 512, 512)
+    x.strokeStyle = 'rgba(160,210,235,0.12)'; x.lineWidth = 2
+    for (let i = 0; i < 18; i++) { x.beginPath(); x.arc(256, 0, 120 + i * 22, 0.2 * Math.PI, 0.8 * Math.PI); x.stroke() }
+  })
+}
+
 export default function DeliveryScene({ index, progress, skull }) {
   const root = useRef()
   const table = useRef()
@@ -81,6 +134,7 @@ export default function DeliveryScene({ index, progress, skull }) {
   const rings = useRef([])
   const glow = useRef()
   const outline = useRef()
+  const sea = useRef()
 
   const mapPt = (k) => new THREE.Vector3(MAP.x + BD_CITIES[k][0] * MAP.s, MAP.t, MAP.z + BD_CITIES[k][1] * MAP.s)
   const curves = useMemo(() => ORDER.map((k) => {
@@ -109,14 +163,15 @@ export default function DeliveryScene({ index, progress, skull }) {
     }
   }, [curves])
   const mats = useMemo(() => ({
-    product: new THREE.MeshStandardMaterial({ color: C.bone, roughness: 0.42 }),
+    product: boneMaterial(),
     kraft: new THREE.MeshStandardMaterial({ map: kraftTexture('#c4935f', 7), roughness: 0.88, side: THREE.DoubleSide }),
     flap: new THREE.MeshStandardMaterial({ map: kraftTexture('#b7864f', 3), roughness: 0.9, side: THREE.DoubleSide }),
     tape: new THREE.MeshStandardMaterial({ color: '#e2c79c', roughness: 0.22, metalness: 0.05 }),
     label: new THREE.MeshStandardMaterial({ map: labelTexture(), roughness: 0.55 }),
-    landTop: new THREE.MeshStandardMaterial({ color: '#2f3b2f', roughness: 0.7, metalness: 0.05 }),
-    landSide: new THREE.MeshStandardMaterial({ color: C.clay, emissive: C.clay, emissiveIntensity: 0.35, roughness: 0.5 }),
-    outline: new THREE.LineBasicMaterial({ color: C.clayLight }),
+    landTop: new THREE.MeshStandardMaterial({ map: terrainTexture(), roughness: 0.85, metalness: 0 }),
+    landSide: new THREE.MeshStandardMaterial({ color: '#7a5434', roughness: 0.9, emissive: C.clay, emissiveIntensity: 0 }),
+    outline: new THREE.LineBasicMaterial({ color: '#f3e2b8' }),
+    sea: new THREE.MeshBasicMaterial({ map: seaTexture(), transparent: true, depthWrite: false, toneMapped: false }),
     arc: new THREE.LineBasicMaterial({ color: '#ffb48a' }),
     mini: new THREE.MeshStandardMaterial({ map: kraftTexture('#c4935f', 11), roughness: 0.85 }),
     pin: new THREE.MeshStandardMaterial({ color: '#ff8a55', emissive: C.clay, emissiveIntensity: 0.9, roughness: 0.35 }),
@@ -126,9 +181,10 @@ export default function DeliveryScene({ index, progress, skull }) {
   }), [])
   useEffect(() => {
     mats.shadow.userData.alwaysTransparent = true; mats.shadow.userData.noDepth = true
+    mats.sea.userData.alwaysTransparent = true; mats.sea.userData.noDepth = true
     return () => {
       Object.values(geo).flat().forEach((g) => g.dispose())
-      ;['kraft', 'flap', 'label', 'mini'].forEach((k) => mats[k].map?.dispose())
+      ;['kraft', 'flap', 'label', 'mini', 'landTop', 'sea'].forEach((k) => mats[k].map?.dispose())
       Object.values(mats).forEach((m) => m.dispose())
     }
   }, [geo, mats])
@@ -198,7 +254,9 @@ export default function DeliveryScene({ index, progress, skull }) {
       ring.scale.setScalar(1 + land * 1.4 + pulse(p * 7 + i * 0.3) * land)
       ring.material.userData.base = land * (1 - pulse(p * 7 + i * 0.3)) * 0.9
     })
-    mats.landSide.emissiveIntensity = 0.35 + 0.65 * sr(p, 0.93, 1)
+    mats.landSide.emissiveIntensity = 0.35 * sr(p, 0.93, 1)
+    sea.current.visible = rise > 0.004
+    mats.sea.userData.base = rise
     glow.current.intensity = 2.5 * sr(p, 0.9, 1)
     fadeTree(root.current, w)
   })
@@ -215,6 +273,8 @@ export default function DeliveryScene({ index, progress, skull }) {
       {/* packing table */}
       <mesh ref={table} geometry={geo.table} material={mats.table} position-y={-0.021} />
 
+      {/* Bay of Bengal */}
+      <mesh ref={sea} geometry={geo.shadow} material={mats.sea} rotation-x={-Math.PI / 2} position={[MAP.x + 0.05, 0.0006, MAP.z + 1.15]} scale={[3.2, 2.2, 1]} />
       {/* Bangladesh */}
       <group position={[MAP.x, 0, MAP.z]} scale={[MAP.s, 1, MAP.s]}>
         <mesh ref={map} geometry={geo.land} material={[mats.landTop, mats.landSide]} rotation-x={-Math.PI / 2} />

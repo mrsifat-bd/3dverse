@@ -11,7 +11,7 @@ const v = (x, y, z) => new THREE.Vector3(x, y, z)
 const POSES = [
   (p) => ({ pos: v(lerp(0.2, 0, p), 0.75, lerp(3.5, 3.1, p)), look: v(0, 0.5, 0) }), // order
   (p) => ({ pos: v(lerp(0.9, 0.35, p), lerp(0.95, 0.7, p), lerp(2.9, 2.05, sr(p, 0, 0.45)) + 0.35 * sr(p, 0.7, 1)), look: v(0, 0.5, 0) }), // design
-  (p) => ({ pos: v(lerp(1.6, 1.1, p), lerp(1.3, 1.0, p), lerp(2.9, 2.5, p)), look: v(0, 0.55, 0) }), // print
+  (p) => ({ pos: v(lerp(1.85, 1.3, p), lerp(1.35, 1.2, p), lerp(3.55, 3.15, p)), look: v(0, lerp(0.74, 0.68, p), 0) }), // print
   (p) => ({ pos: v(lerp(-0.9, -0.4, p), 0.8, lerp(2.4, 2.2, p)), look: v(0, 0.45, 0) }), // finish
   (p) => ({ pos: v(lerp(0.5, -0.2, p), lerp(0.95, 0.8, p), 2.5), look: v(0, 0.55, 0) }), // inspect
   (p) => { const t = sr(p, 0.58, 0.74); return { pos: v(lerp(0.25, 0.18, t), lerp(1.05, 3.25, t), lerp(2.5, 1.35, t)), look: v(lerp(0, 0.15, t), lerp(0.3, 0, t), lerp(0, -0.62, t)) } }, // delivery: packing, then the map of Bangladesh

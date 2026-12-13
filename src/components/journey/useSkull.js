@@ -4,7 +4,7 @@ import { useLoader } from '@react-three/fiber'
 import * as THREE from 'three'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js'
-import { sliceGeometry } from './lib'
+import { sliceGeometry, bakeCavity } from './lib'
 
 // The one product that travels through all six scenes: an anatomical skull
 // model (height 1, base at y = 0, facing +z). Detailed: ~130 KB / 37k triangles
@@ -34,7 +34,7 @@ function plainGeometry(scene) {
 export function useSkull(url, layerCount, wireUrl = url) {
   const [gltf, wireGltf] = useLoader(GLTFLoader, [url, wireUrl], ext)
   const data = useMemo(() => {
-    const geometry = plainGeometry(gltf.scene)
+    const geometry = bakeCavity(plainGeometry(gltf.scene))
     const wire = wireGltf === gltf ? geometry : plainGeometry(wireGltf.scene)
     const slices = sliceGeometry(geometry, layerCount, 1)
     const size = geometry.boundingBox.getSize(new THREE.Vector3())

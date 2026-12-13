@@ -90,7 +90,7 @@ function ScrollJourney({ steps, text, lang, mode, setMode, quality, mobile }) {
       <div className="sticky top-16 z-10 h-[44svh] overflow-hidden rounded-t-3xl bg-[#14120f] md:top-20 md:h-[calc(100svh-6rem)] md:rounded-l-3xl md:rounded-tr-none">
         <div className="absolute inset-0" data-testid="journey-stage" data-mode={show3d ? (ready ? '3d' : 'loading') : mode === 'static' ? 'static' : 'poster'}>
           {show3d && (
-            <JourneyCanvas progress={smoothProgress} active={active} quality={quality} mobile={mobile} onReady={onReady} onError={onError} />
+            <JourneyCanvas progress={smoothProgress} labels={text.phases} lang={lang} active={active} quality={quality} mobile={mobile} onReady={onReady} onError={onError} />
           )}
           {(!show3d || !ready) && <StepIllustration index={active} lang={lang} />}
           {show3d && !ready && (

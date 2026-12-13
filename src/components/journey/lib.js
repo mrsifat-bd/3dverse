@@ -9,8 +9,8 @@ import { clamp01 } from './timeline'
 export const C = {
   clay: new THREE.Color('#c96a40'),
   clayLight: new THREE.Color('#f0a57c'),
-  bone: new THREE.Color('#e2d5bd'),
-  raw: new THREE.Color('#d6c6a8'),
+  bone: new THREE.Color('#f1e6d2'),
+  raw: new THREE.Color('#e6d6b8'),
   steel: new THREE.Color('#8d939b'),
   dark: new THREE.Color('#24211c'),
   darker: new THREE.Color('#171512'),
@@ -100,8 +100,68 @@ export function withLayerLines(material, { count = 260, amount = 1 } = {}) {
         normal = normalize(normal + vec3(0.0, ridge * 0.22 * amt, 0.0));
         diffuseColor.rgb *= 1.0 - amt * 0.07 * smoothstep(0.2, 1.0, -ridge);
         // inside of an unfinished print (seen through the cut): warm, darker
-        if (!gl_FrontFacing) diffuseColor.rgb = mix(diffuseColor.rgb * 0.55, vec3(0.95, 0.5, 0.28), 0.35 * uLayerAmt);`)
+        if (!gl_FrontFacing) diffuseColor.rgb = mix(diffuseColor.rgb * 0.7, vec3(0.95, 0.6, 0.38), 0.14 * uLayerAmt);`)
   }
   material.customProgramCacheKey = () => `layers-${count}`
   return material
+}
+
+// Cavity shading baked into vertex colours: hollows (eye sockets, sutures,
+// between the teeth) get a little darker, ridges a little lighter, like real
+// bone under soft light. Computed once from the mesh itself.
+export function bakeCavity(geometry, strength = 1) {
+  const pos = geometry.attributes.position, nor = geometry.attributes.normal, idx = geometry.index
+  const n = pos.count
+  const sum = new Float32Array(n * 3), cnt = new Uint16Array(n), edge = new Float32Array(n)
+  const add = (a, b) => {
+    sum[a * 3] += pos.getX(b); sum[a * 3 + 1] += pos.getY(b); sum[a * 3 + 2] += pos.getZ(b); cnt[a]++
+    edge[a] += Math.hypot(pos.getX(a) - pos.getX(b), pos.getY(a) - pos.getY(b), pos.getZ(a) - pos.getZ(b))
+  }
+  const tri = idx ? idx.count / 3 : n / 3
+  for (let t = 0; t < tri; t++) {
+    const a = idx ? idx.getX(t * 3) : t * 3, b = idx ? idx.getX(t * 3 + 1) : t * 3 + 1, c = idx ? idx.getX(t * 3 + 2) : t * 3 + 2
+    add(a, b); add(a, c); add(b, a); add(b, c); add(c, a); add(c, b)
+  }
+  const raw = new Float32Array(n)
+  for (let i = 0; i < n; i++) {
+    if (!cnt[i]) continue
+    const mx = sum[i * 3] / cnt[i] - pos.getX(i), my = sum[i * 3 + 1] / cnt[i] - pos.getY(i), mz = sum[i * 3 + 2] / cnt[i] - pos.getZ(i)
+    const e = edge[i] / cnt[i] || 1
+    raw[i] = (mx * nor.getX(i) + my * nor.getY(i) + mz * nor.getZ(i)) / e // > 0: hollow
+  }
+  // one smoothing pass over neighbours so the shading is soft
+  const sm = new Float32Array(n), sc = new Uint16Array(n)
+  for (let t = 0; t < tri; t++) {
+    const v = [idx ? idx.getX(t * 3) : t * 3, idx ? idx.getX(t * 3 + 1) : t * 3 + 1, idx ? idx.getX(t * 3 + 2) : t * 3 + 2]
+    for (const a of v) for (const b of v) { sm[a] += raw[b]; sc[a]++ }
+  }
+  const col = new Float32Array(n * 3)
+  for (let i = 0; i < n; i++) {
+    const c = sc[i] ? sm[i] / sc[i] : 0
+    const shade = clamp01(1 - Math.max(0, c) * 2.6 * strength + Math.max(0, -c) * 0.6 * strength)
+    const k = 0.5 + 0.5 * shade
+    // hollows also turn a little warmer, like aged bone
+    col[i * 3] = k; col[i * 3 + 1] = k * (0.97 + 0.03 * shade); col[i * 3 + 2] = k * (0.9 + 0.1 * shade)
+  }
+  geometry.setAttribute('color', new THREE.BufferAttribute(col, 3))
+  return geometry
+}
+
+// The finished product's material: ivory PLA with the baked cavity shading.
+export function boneMaterial(extra = {}) {
+  return new THREE.MeshStandardMaterial({ color: '#f1e6d2', roughness: 0.5, metalness: 0, vertexColors: true, ...extra })
+}
+
+// Crisp text on a transparent canvas texture (for labels inside the 3D).
+// Uses the page's fonts (Hind Siliguri covers Bangla) and redraws once the
+// web fonts are ready, so the first frame never keeps a fallback font.
+export const FONT = "'Hind Siliguri', system-ui, -apple-system, 'Segoe UI', sans-serif"
+export function textTexture(w, h, draw) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h
+  const t = new THREE.CanvasTexture(c)
+  t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8
+  const paint = () => { const x = c.getContext('2d'); x.clearRect(0, 0, w, h); draw(x, w, h); t.needsUpdate = true }
+  paint()
+  if (typeof document !== 'undefined' && document.fonts?.ready) document.fonts.ready.then(paint).catch(() => {})
+  return t
 }

@@ -45,7 +45,7 @@ export default function FinishScene({ index, progress, skull }) {
   const supports = useMemo(() => supportPoints(skull.geometry), [skull])
   const geo = useMemo(() => ({ pillar: new THREE.BoxGeometry(0.012, 1, 0.012), ring: new THREE.TorusGeometry(0.5, 0.008, 8, 64) }), [])
   const mats = useMemo(() => ({
-    print: withLayerLines(new THREE.MeshStandardMaterial({ color: C.raw.clone(), roughness: 0.62, metalness: 0 })),
+    print: withLayerLines(new THREE.MeshStandardMaterial({ color: C.raw.clone(), roughness: 0.62, metalness: 0, vertexColors: true })),
     lines: new THREE.LineBasicMaterial({ color: '#8a7a63', transparent: true, opacity: 0.55 }),
     pillar: new THREE.MeshStandardMaterial({ color: '#cdbfa6', roughness: 0.9, transparent: true }),
     sweep: new THREE.MeshBasicMaterial({ color: C.clayLight, transparent: true, opacity: 0.9 }),

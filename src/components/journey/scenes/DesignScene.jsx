@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
-import { C, fadeTree, localOf, weightOf, sr, lerp } from '../lib'
+import { C, fadeTree, localOf, weightOf, sr, lerp, boneMaterial } from '../lib'
 import { sliceLines } from '../useSkull'
 
 // STEP 02 — 3D Design. Scroll-controlled, in three visibly separate phases:
@@ -20,7 +20,7 @@ export default function DesignScene({ index, progress, skull }) {
   const mats = useMemo(() => ({
     wire: new THREE.MeshBasicMaterial({ color: C.clayLight, wireframe: true, transparent: true, opacity: 0.55 }),
     points: new THREE.PointsMaterial({ color: C.bone, size: 0.011, sizeAttenuation: true, transparent: true, opacity: 0.9 }),
-    solid: new THREE.MeshStandardMaterial({ color: C.bone, roughness: 0.55, metalness: 0.05, clippingPlanes: [plane], emissive: C.clay, emissiveIntensity: 0 }),
+    solid: boneMaterial({ clippingPlanes: [plane], emissive: C.clay, emissiveIntensity: 0 }),
     layer: new THREE.LineBasicMaterial({ color: C.clay, transparent: true, opacity: 1 }),
   }), [plane])
   const layerGeoms = useMemo(() => skull.slices.map(sliceLines), [skull])

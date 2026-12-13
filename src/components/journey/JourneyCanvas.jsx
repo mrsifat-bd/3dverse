@@ -48,7 +48,7 @@ function ContextWatch({ onError }) {
   return null
 }
 
-function World({ progress, active, quality, onReady, mobile }) {
+function World({ progress, active, quality, onReady, mobile, labels, lang }) {
   const q = QUALITY[quality]
   const skull = useSkull(q.model, q.layers, q.wire)
   const invalidate = useThree((s) => s.invalidate)
@@ -57,13 +57,13 @@ function World({ progress, active, quality, onReady, mobile }) {
     <>
       <CameraRig progress={progress} mobile={mobile} />
       {SCENES.map((Scene, i) => (Math.abs(i - active) <= 1
-        ? <Scene key={i} index={i} progress={progress} skull={skull} quality={quality} />
+        ? <Scene key={i} index={i} progress={progress} skull={skull} quality={quality} labels={labels?.[i] || []} lang={lang} />
         : null))}
     </>
   )
 }
 
-export default function JourneyCanvas({ progress, active, quality = 'high', mobile = false, onReady, onError }) {
+export default function JourneyCanvas({ progress, active, quality = 'high', mobile = false, onReady, onError, labels, lang = 'en' }) {
   const q = QUALITY[quality]
   return (
     <Boundary onError={onError}>
@@ -74,13 +74,13 @@ export default function JourneyCanvas({ progress, active, quality = 'high', mobi
         camera={{ fov: 35, near: 0.05, far: 40, position: [0.6, 0.8, 3] }}
         onCreated={({ gl, scene }) => {
           gl.setClearColor('#14120f')
-          gl.toneMapping = THREE.ACESFilmicToneMapping
-          gl.toneMappingExposure = 0.92
+          gl.toneMapping = THREE.NeutralToneMapping // true-to-life colours (no grey, washed-out look)
+          gl.toneMappingExposure = 0.95
           gl.outputColorSpace = THREE.SRGBColorSpace
           // Soft studio reflections from a procedural room (no image download).
           const pmrem = new THREE.PMREMGenerator(gl)
           scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture
-          scene.environmentIntensity = 0.32
+          scene.environmentIntensity = 0.3
           pmrem.dispose()
           scene.fog = new THREE.Fog('#14120f', 7, 15)
         }}
@@ -90,7 +90,7 @@ export default function JourneyCanvas({ progress, active, quality = 'high', mobi
         <ContextWatch onError={onError} />
         <Lights />
         <Suspense fallback={null}>
-          <World progress={progress} active={active} quality={quality} onReady={onReady} mobile={mobile} />
+          <World progress={progress} active={active} quality={quality} onReady={onReady} mobile={mobile} labels={labels} lang={lang} />
         </Suspense>
       </Canvas>
     </Boundary>

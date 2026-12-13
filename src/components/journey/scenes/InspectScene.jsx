@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
-import { C, fadeTree, localOf, weightOf, sr, lerp } from '../lib'
+import { C, fadeTree, localOf, weightOf, sr, lerp, boneMaterial } from '../lib'
 
 // STEP 05 — Quality check. Inspection, not certification: no badges, no
 // numbers, no claims.
@@ -64,7 +64,7 @@ export default function InspectScene({ index, progress, skull }) {
     }
   }, [])
   const mats = useMemo(() => ({
-    piece: new THREE.MeshStandardMaterial({ color: C.bone, roughness: 0.45, emissive: C.clay, emissiveIntensity: 0 }),
+    piece: boneMaterial({ emissive: C.clay, emissiveIntensity: 0 }),
     table: new THREE.MeshStandardMaterial({ color: '#23201c', roughness: 0.4, metalness: 0.4 }),
     tableRing: new THREE.MeshBasicMaterial({ color: C.clay }),
     scan: new THREE.MeshBasicMaterial({ color: C.clayLight, transparent: true, opacity: 0.22, side: THREE.DoubleSide }),
