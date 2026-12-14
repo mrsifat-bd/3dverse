@@ -98,13 +98,19 @@ export default function ProductForm({ initial }) {
   // fields for the admin to review; nothing is saved until "Save".
   const [bnState, setBnState] = useState({ busy: false, msg: '', err: '' })
   const [bnOpen, setBnOpen] = useState(Boolean(initial?.name_bn || initial?.description_bn))
+  const [bnSecs, setBnSecs] = useState(0)
   async function generateBangla() {
     setBnState({ busy: true, msg: '', err: '' })
+    setBnSecs(0)
+    const tick = setInterval(() => setBnSecs((n) => n + 1), 1000)
+    const ctrl = new AbortController()
+    const stop = setTimeout(() => ctrl.abort(), 65000)
     try {
       const { data } = await supabase.auth.getSession()
       const token = data?.session?.access_token
       const res = await fetch('/api/admin/bangla-description', {
         method: 'POST',
+        signal: ctrl.signal,
         headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
         body: JSON.stringify({ name: form.name, description: form.description, category: categories.find((c) => c.slug === form.category)?.name || form.category }),
       })
@@ -114,7 +120,10 @@ export default function ProductForm({ initial }) {
       setBnOpen(true)
       setBnState({ busy: false, msg: 'Bangla draft added below. Read it, fix anything, then Save.', err: '' })
     } catch (e) {
-      setBnState({ busy: false, msg: '', err: e.message })
+      setBnState({ busy: false, msg: '', err: e?.name === 'AbortError' ? 'The translator did not answer in time. Please try again.' : e.message })
+    } finally {
+      clearInterval(tick)
+      clearTimeout(stop)
     }
   }
   // Shop rule: filament grams = price ÷ 6; parcel weight = filament + 80 g packaging.
@@ -312,7 +321,7 @@ export default function ProductForm({ initial }) {
         <Textarea id="description" value={form.description} onChange={(e) => set('description', e.target.value)} rows={5} />
         <div className="flex flex-wrap items-center gap-2 pt-1">
           <Button type="button" variant="ghost" size="sm" onClick={generateBangla} disabled={bnState.busy || form.description.trim().length < 10}>
-            {bnState.busy ? <><Loader2 className="h-4 w-4 animate-spin" /> Writing Bangla…</> : <><Sparkles className="h-4 w-4" /> {form.description_bn ? 'Rewrite Bangla from English' : 'Generate Bangla from English'}</>}
+            {bnState.busy ? <><Loader2 className="h-4 w-4 animate-spin" /> Translating to Bangla…{bnSecs > 2 ? ` ${bnSecs}s` : ''}</> : <><Sparkles className="h-4 w-4" /> {form.description_bn ? 'Rewrite Bangla from English' : 'Generate Bangla from English'}</>}
           </Button>
           {bnState.msg && <span className="text-xs text-[#2E8B54]">{bnState.msg}</span>}
           {bnState.err && <span className="text-xs text-destructive">{bnState.err}</span>}

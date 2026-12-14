@@ -17,8 +17,11 @@ afterEach(() => vi.unstubAllGlobals())
 describe('Bangla description writer (Gemini)', () => {
   it('returns Bangla name and description; key stays in a header', async () => {
     const r = await writeBangla({ name: 'Mandible', description: '3D printed mandible model for study.', category: 'Medical' })
-    expect(r).toEqual({ ok: true, name_bn: 'ম্যান্ডিবল মডেল', description_bn: '৩ডি প্রিন্ট করা Mandible মডেল, পড়ার জন্য একদম উপযোগী।', model: 'gemini-flash-latest' })
-    expect(sent.url).toContain('/models/gemini-flash-latest:generateContent')
+    expect(r).toEqual({ ok: true, name_bn: 'ম্যান্ডিবল মডেল', description_bn: '৩ডি প্রিন্ট করা Mandible মডেল, পড়ার জন্য একদম উপযোগী।', model: 'gemini-2.5-flash' })
+    expect(sent.url).toContain('/models/gemini-2.5-flash:generateContent')
+    // fast: no "thinking" delay, low temperature for a faithful translation
+    expect(sent.body.generationConfig.thinkingConfig).toEqual({ thinkingBudget: 0 })
+    expect(sent.body.generationConfig.temperature).toBeLessThanOrEqual(0.4)
     expect(sent.url).not.toContain('test-key')
     expect(sent.headers['x-goog-api-key']).toBe('test-key')
     expect(sent.body.generationConfig.responseMimeType).toBe('application/json')
@@ -28,14 +31,14 @@ describe('Bangla description writer (Gemini)', () => {
     vi.stubGlobal('fetch', vi.fn(async (url) => {
       const m = String(url).match(/models\/([^:]+):/)[1]
       seen.push(m)
-      if (m === 'gemini-flash-latest') return new Response(JSON.stringify({ error: { message: 'not found' } }), { status: 404 })
-      if (m === 'gemini-2.5-flash') return new Response(JSON.stringify({ error: { message: 'quota' } }), { status: 429 })
+      if (m === 'gemini-2.5-flash') return new Response(JSON.stringify({ error: { message: 'not found' } }), { status: 404 })
+      if (m === 'gemini-flash-latest') return new Response(JSON.stringify({ error: { message: 'quota' } }), { status: 429 })
       return new Response(JSON.stringify(reply.body), { status: 200 })
     }))
     const r = await writeBangla({ description: '3D printed mandible model for study.' })
     expect(r.ok).toBe(true)
-    expect(r.model).toBe('gemini-flash-lite-latest')
-    expect(seen).toEqual(['gemini-flash-latest', 'gemini-2.5-flash', 'gemini-flash-lite-latest'])
+    expect(r.model).toBe('gemini-2.5-flash-lite')
+    expect(seen).toEqual(['gemini-2.5-flash', 'gemini-flash-latest', 'gemini-2.5-flash-lite'])
   })
   it('GEMINI_MODEL goes first; other key names work; bad key is reported plainly', async () => {
     expect(modelChain({ GEMINI_MODEL: 'gemini-x' })[0]).toBe('gemini-x')
@@ -48,9 +51,46 @@ describe('Bangla description writer (Gemini)', () => {
     reply = { status: 400, body: { error: { message: 'API key not valid. Please pass a valid API key.' } } }
     expect((await writeBangla({ description: '3D printed mandible model.' })).error).toMatch(/not valid/)
   })
+  it('a model that is too slow is dropped and the next one answers', async () => {
+    const seen = []
+    vi.stubGlobal('fetch', vi.fn((url, init) => {
+      const m = String(url).match(/models\/([^:]+):/)[1]
+      seen.push(m)
+      if (m === 'gemini-2.5-flash') {
+        return new Promise((_, reject) => init.signal.addEventListener('abort', () => reject(Object.assign(new Error('aborted'), { name: 'AbortError' }))))
+      }
+      return Promise.resolve(new Response(JSON.stringify(reply.body), { status: 200 }))
+    }))
+    const t0 = Date.now()
+    const r = await writeBangla({ description: '3D printed mandible model for study.' }, { perModelMs: 150, totalMs: 10000 })
+    expect(r.ok).toBe(true)
+    expect(r.model).toBe('gemini-flash-latest')
+    expect(seen).toEqual(['gemini-2.5-flash', 'gemini-flash-latest'])
+    expect(Date.now() - t0).toBeLessThan(2000)
+  })
+  it('a model that refuses the no-thinking setting is asked again without it', async () => {
+    const bodies = []
+    vi.stubGlobal('fetch', vi.fn(async (url, init) => {
+      const b = JSON.parse(init.body); bodies.push(b)
+      if (b.generationConfig.thinkingConfig) return new Response(JSON.stringify({ error: { message: 'Thinking budget is not supported for this model.' } }), { status: 400 })
+      return new Response(JSON.stringify(reply.body), { status: 200 })
+    }))
+    const r = await writeBangla({ description: '3D printed mandible model for study.' })
+    expect(r.ok).toBe(true)
+    expect(bodies.length).toBe(2)
+    expect(bodies[1].generationConfig.thinkingConfig).toBeUndefined()
+  })
+  it('when every model times out, the message is plain', async () => {
+    vi.stubGlobal('fetch', vi.fn((url, init) => new Promise((_, reject) => init.signal.addEventListener('abort', () => reject(Object.assign(new Error('aborted'), { name: 'AbortError' }))))))
+    const r = await writeBangla({ description: '3D printed mandible model for study.' }, { perModelMs: 50, totalMs: 10000 })
+    expect(r.ok).toBe(false)
+    expect(r.status).toBe(504)
+    expect(r.error).toMatch(/slow right now/)
+  })
   it('prompt forbids invented facts and keeps the English text', () => {
     const p = buildPrompt({ name: 'Skull', description: 'Life size skull.', category: 'Medical' })
-    expect(p).toMatch(/Do NOT add facts/)
+    expect(p).toMatch(/Do NOT add or drop facts/)
+    expect(p).toMatch(/faithful/)
     expect(p).toContain('Life size skull.')
   })
   it('clear errors: missing key, rate limit, non-Bangla answer', async () => {

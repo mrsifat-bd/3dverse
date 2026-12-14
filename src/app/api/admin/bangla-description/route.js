@@ -4,6 +4,8 @@ import { writeBangla } from '@/lib/banglaWriter'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
+// Up to 60 s so a slow model can hand over to the next one (usually 2-6 s).
+export const maxDuration = 60
 
 // Admin-only. Returns a Bangla DRAFT; nothing is saved here (the admin
 // reviews it in the product form and saves the product as usual).
