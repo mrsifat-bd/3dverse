@@ -1,6 +1,6 @@
 import {
   Bone, Stethoscope, Cpu, Fish, PenTool, Lamp, Gift, Smartphone, Moon, Monitor, Sprout, Frame, Shell, Wand2, Pencil, Tag,
-  LayoutGrid, Flame,
+  LayoutGrid, Flame, GraduationCap,
 } from 'lucide-react'
 
 // Each category has an icon, a colour ("tone", defined in globals.css with a
@@ -11,6 +11,7 @@ export const CATEGORY_STYLES = {
   all: { Icon: LayoutGrid, tone: 'clay', motion: 'tiles' },
   popular: { Icon: Flame, tone: 'flame', motion: 'flicker' },
   medical: { Icon: Stethoscope, tone: 'rose', motion: 'beat' },
+  education: { Icon: GraduationCap, tone: 'violet', motion: 'hop' },
   bones: { Icon: Bone, tone: 'amber', motion: 'wiggle' },
   'pen-holder': { Icon: Pencil, tone: 'orange', motion: 'write' },
   'phone-stand': { Icon: Smartphone, tone: 'blue', motion: 'buzz' },

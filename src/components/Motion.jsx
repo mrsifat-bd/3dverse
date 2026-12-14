@@ -26,6 +26,6 @@ export function Stagger({ children, className = '' }) {
   return <div className={className}>{children}</div>
 }
 
-export function StaggerItem({ children, className = '', index = 0 }) {
-  return <Reveal className={className} delayIndex={index}>{children}</Reveal>
+export function StaggerItem({ children, className = '', index = 0, as }) {
+  return <Reveal className={className} delayIndex={index} as={as}>{children}</Reveal>
 }

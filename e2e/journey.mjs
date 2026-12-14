@@ -110,7 +110,7 @@ await p.goBack({ waitUntil: 'networkidle' }); await p.waitForTimeout(1200)
 await go(p, (4 + 0.5) / 6, 800)
 ok('shop link works; browser back returns to a working journey (step 05)', (await label(p)) === 'Step 05 of 06' && await waitReady(p))
 await p.goForward(); await p.waitForURL('**/shop'); await p.goBack(); await p.waitForTimeout(800)
-ok('other About sections still there (story, team, values, contact)', await p.evaluate(() => ['What we do', 'What we care about', 'Contact us', 'Maksudur Rahman Rahat'].every((t) => document.body.innerText.includes(t))))
+ok('other About sections still there (what we do, team, values, contact)', await p.evaluate(() => ['What we do', 'What we care about', 'Contact us', 'Maksudur Rahman Rahat'].every((t) => document.body.innerText.includes(t))))
 ok('no console errors (desktop)', p.errs.length === 0, p.errs.join(' | '))
 await p.context().close()
 
@@ -182,6 +182,30 @@ await p.context().close()
 p = await open({}, '/bn')
 ok('home BN: "আমরা যেভাবে কাজ করি" and Bangla link to About', (await p.textContent('[data-testid=journey-section]')).includes('আমরা যেভাবে কাজ করি') && (await p.getAttribute('[data-testid=journey-section] a[href="/bn/about"]', 'href')) === '/bn/about')
 await p.context().close()
+
+// ---- About intro: headline, numbers, ordering, What we do, SEO ---------------------
+for (const [path, h1, bank, title] of [
+  ['/about', 'Made-to-order 3D prints, delivered across Bangladesh.', 'bank transfer', 'About Us: 3D Printing Studio in Sylhet | 3D Verse BD'],
+  ['/bn/about', 'অর্ডার অনুযায়ী ৩ডি প্রিন্ট, সারা বাংলাদেশে ডেলিভারি।', 'ব্যাংক ট্রান্সফার', 'আমাদের কথা: সিলেটের ৩ডি প্রিন্টিং স্টুডিও | 3D Verse BD'],
+]) {
+  const ctx = await b.newContext({ viewport: { width: 1280, height: 860 } })
+  const q = await ctx.newPage(); const errs = []
+  q.on('pageerror', (e) => errs.push(e.message))
+  await q.goto(B + path, { waitUntil: 'networkidle' }); await q.waitForTimeout(800)
+  ok(`${path}: one H1 with the new headline`, (await q.$$('h1')).length === 1 && (await q.getAttribute('h1', 'aria-label')) === h1, await q.getAttribute('h1', 'aria-label'))
+  ok(`${path}: lead names Sylhet`, /Sylhet|সিলেট/.test(await q.textContent('[data-testid=about-intro]')))
+  ok(`${path}: four numbers`, (await q.$$('[data-testid=about-stats] li')).length === 4)
+  const order = await q.textContent('[data-testid=about-order]')
+  ok(`${path}: three ordering steps, delivery charge by bKash or bank`, (await q.$$('[data-testid=about-order] li')).length === 3 && order.includes(bank) && /bKash|বিকাশ/.test(order))
+  const hrefs = await q.$$eval('[data-testid=about-what] a', (a) => a.map((x) => x.getAttribute('href')))
+  ok(`${path}: four "What we do" cards, each a category or the shop`, hrefs.length === 4 && hrefs.every((h) => /\/(category\/[a-z-]+|shop)$/.test(h)), hrefs.join(' '))
+  ok(`${path}: title and description for search`, (await q.title()) === title && ((await q.getAttribute('meta[name=description]', 'content')) || '').length > 80, await q.title())
+  const ld = JSON.parse(await q.textContent('script[type="application/ld+json"]'))
+  ok(`${path}: AboutPage + Organization JSON-LD with Sylhet`, ld['@graph'][0]['@type'] === 'AboutPage' && ld['@graph'][1].address.addressLocality === 'Sylhet')
+  ok(`${path}: print-layer graphic shown, hidden from screen readers`, (await q.getAttribute('[data-testid=about-print-layers]', 'aria-hidden')) === 'true')
+  ok(`${path}: no page errors`, errs.length === 0, errs.join(' | '))
+  await ctx.close()
+}
 
 await b.close()
 console.log(results.join('\n'))
