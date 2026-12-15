@@ -453,6 +453,7 @@
 /* Motions: looping gently while hovered/focused, played once when picked. */
 .group:hover .cat-icon, .group:focus-visible .cat-icon { animation-duration: var(--cat-dur, 1.4s); animation-iteration-count: infinite; animation-timing-function: ease-in-out; }
 [aria-pressed='true'] .cat-icon, .cat-play .cat-icon { animation-duration: var(--cat-dur, 1.4s); animation-iteration-count: 1; animation-timing-function: ease-in-out; }
+.cat-play .cat-icon { animation-delay: var(--cat-delay, 0s); animation-fill-mode: both; }
 .group:hover .cat-anim-tiles, .group:focus-visible .cat-anim-tiles, [aria-pressed='true'] .cat-anim-tiles, .cat-play .cat-anim-tiles { animation-name: cat-tiles; }
 .group:hover .cat-anim-flicker, .group:focus-visible .cat-anim-flicker, [aria-pressed='true'] .cat-anim-flicker, .cat-play .cat-anim-flicker { animation-name: cat-flicker; --cat-dur: 0.9s; }
 .group:hover .cat-anim-beat, .group:focus-visible .cat-anim-beat, [aria-pressed='true'] .cat-anim-beat, .cat-play .cat-anim-beat { animation-name: cat-beat; --cat-dur: 1.1s; }
@@ -572,9 +573,24 @@
 .dark .pl-base, .dark .pl-head-body { fill: #3a3731; }
 .dark .pl-ghost { opacity: 0.18; }
 
+/* The moving wrapper has a real height: a zero-height box gets no compositor layer and is animated on the main thread. */
 /* About: a parcel dot travels along the dashed line between the order steps. */
 .order-track { background-image: linear-gradient(to right, rgb(var(--clay) / 0.45) 50%, transparent 0); background-size: 10px 2px; background-repeat: repeat-x; background-position: center; }
-.order-dot { position: absolute; left: 0; top: 50%; width: calc(100% - 10px); height: 0; animation: order-dot 4.5s cubic-bezier(0.65, 0, 0.35, 1) infinite; will-change: transform; }
-.order-dot::before { content: ''; position: absolute; left: 0; top: -5px; width: 10px; height: 10px; border-radius: 50%; background: rgb(var(--clay)); box-shadow: 0 0 0 4px rgb(var(--clay) / 0.18); }
+.order-dot { position: absolute; left: 0; top: calc(50% - 5px); width: calc(100% - 10px); height: 10px; animation: order-dot 4.5s cubic-bezier(0.65, 0, 0.35, 1) infinite; will-change: transform; }
+.order-dot::before { content: ''; position: absolute; left: 0; top: 0; width: 10px; height: 10px; border-radius: 50%; background: rgb(var(--clay)); box-shadow: 0 0 0 4px rgb(var(--clay) / 0.18); }
 @keyframes order-dot { 0% { transform: translateX(0); opacity: 0; } 8% { opacity: 1; } 45%, 55% { transform: translateX(50%); } 92% { opacity: 1; } 100% { transform: translateX(100%); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .order-dot { animation: none; display: none; } }
+
+/* Contact final CTA: faint print layers rising behind the card. A real child
+   element (not ::before), transform only, so it stays on the compositor. */
+.cta-lines {
+  position: absolute; inset: -12px 0; pointer-events: none;
+  background: repeating-linear-gradient(0deg, rgb(var(--paper) / 0.05) 0 1px, transparent 1px 12px);
+  animation: cta-rise 1.6s linear infinite; will-change: transform;
+}
+.cta-layers::after {
+  content: ''; position: absolute; left: 50%; bottom: -40%; width: 70%; height: 80%; transform: translateX(-50%);
+  border-radius: 50%; background: radial-gradient(closest-side, rgb(var(--clay) / 0.35), transparent); pointer-events: none;
+}
+@keyframes cta-rise { from { transform: translateY(0); } to { transform: translateY(-12px); } }
+@media (prefers-reduced-motion: reduce) { .cta-lines { animation: none; } }

@@ -1,0 +1,25 @@
+/* Contact map (DeliveryMap.jsx). Positions are in cqw of .bdm-box. */
+.bdm { position: relative; }
+.bdm[data-paused] * { animation-play-state: paused !important; }
+.bdm-box { position: relative; width: 100%; container-type: inline-size; }
+.bdm-svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.bdm-land { fill: rgb(var(--clay) / 0.08); stroke: rgb(var(--clay) / 0.55); stroke-width: 0.45; stroke-linejoin: round; }
+.bdm-river { fill: none; stroke: #5aa6c8; stroke-width: 0.55; stroke-linecap: round; opacity: 0.55; }
+.bdm-route { fill: none; stroke: rgb(var(--clay) / 0.55); stroke-width: 0.4; stroke-dasharray: 1.2 1.2; }
+.bdm-lane { position: absolute; height: 0; transform-origin: 0 0; pointer-events: none; }
+.bdm-run { position: absolute; left: 0; top: -1.1cqw; width: 100%; height: 2.2cqw; /* real height: keeps it on the compositor */ animation: bdm-run 4.4s cubic-bezier(0.45, 0, 0.3, 1) infinite both; }
+.bdm-run i { position: absolute; left: -1.1cqw; top: 0; width: 2.2cqw; height: 2.2cqw; border-radius: 0.5cqw; background: #c98b4a; box-shadow: inset 0 -0.5cqw 0 rgb(0 0 0 / 0.18), 0 0.6cqw 1.2cqw rgb(0 0 0 / 0.25); }
+@keyframes bdm-run { 0%, 6% { transform: translateX(0); opacity: 0; } 12% { opacity: 1; } 62% { opacity: 1; } 70%, 100% { transform: translateX(100%); opacity: 0; } }
+.bdm-city, .bdm-hub { position: absolute; width: 0; height: 0; }
+.bdm-city::before { content: ''; position: absolute; left: -1cqw; top: -1cqw; width: 2cqw; height: 2cqw; border-radius: 50%; background: rgb(var(--paper)); box-shadow: 0 0 0 0.5cqw rgb(var(--clay)); }
+.bdm-city b, .bdm-hub b { position: absolute; left: 2.2cqw; top: -2.4cqw; white-space: nowrap; font-size: max(11px, 3.6cqw); font-weight: 500; color: rgb(var(--ink)); text-shadow: 0 0 3px rgb(var(--paper)), 0 0 3px rgb(var(--paper)); }
+.bdm-ping { position: absolute; left: -2.5cqw; top: -2.5cqw; width: 5cqw; height: 5cqw; border-radius: 50%; border: 0.5cqw solid rgb(var(--clay)); opacity: 0; animation: bdm-ping 4.4s ease-out infinite both; }
+@keyframes bdm-ping { 0%, 66% { transform: scale(0.3); opacity: 0; } 70% { opacity: 0.9; } 90%, 100% { transform: scale(1.6); opacity: 0; } }
+.bdm-hub .bdm-pin { position: absolute; left: -3.5cqw; top: -7cqw; width: 7cqw; height: 7cqw; color: #fff; fill: rgb(var(--clay)); stroke-width: 1.6; filter: drop-shadow(0 0.6cqw 0.8cqw rgb(0 0 0 / 0.3)); }
+.bdm-hub b { left: 4cqw; top: -5.2cqw; font-weight: 700; font-size: max(12px, 4.4cqw); }
+.bdm-pulse { position: absolute; left: -4cqw; top: -4cqw; width: 8cqw; height: 8cqw; border-radius: 50%; background: rgb(var(--clay) / 0.35); animation: bdm-pulse 2.2s ease-out infinite; }
+@keyframes bdm-pulse { 0% { transform: scale(0.2); opacity: 0.9; } 100% { transform: scale(1.8); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .bdm-run, .bdm-ping, .bdm-pulse { animation: none !important; }
+  .bdm-run, .bdm-ping { opacity: 0; }
+}

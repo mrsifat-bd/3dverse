@@ -207,6 +207,45 @@ for (const [path, h1, bank, title] of [
   await ctx.close()
 }
 
+// ---- Contact page: hero story, icons, direct contact, form preview, steps, map, SEO -------------
+for (const [path, h1, chip, bank, title] of [
+  ['/contact', "Have an idea? Let's make it real.", 'Cash on delivery', 'bank transfer', 'Contact Us | Custom 3D Printing in Sylhet, Bangladesh | 3D Verse BD'],
+  ['/bn/contact', 'আইডিয়া আছে? চলুন বাস্তবে রূপ দিই।', 'ক্যাশ অন ডেলিভারি', 'ব্যাংক ট্রান্সফার', 'যোগাযোগ | সিলেট, বাংলাদেশে কাস্টম ৩ডি প্রিন্টিং | 3D Verse BD'],
+]) {
+  const ctx = await b.newContext({ viewport: { width: 1280, height: 860 }, permissions: ['clipboard-read', 'clipboard-write'] })
+  const q = await ctx.newPage(); const errs = []
+  q.on('pageerror', (e) => errs.push(e.message))
+  await q.goto(B + path, { waitUntil: 'networkidle' }); await q.waitForTimeout(800)
+  ok(`${path}: one H1, the headline`, (await q.$$('h1')).length === 1 && (await q.getAttribute('h1', 'aria-label')) === h1)
+  ok(`${path}: three trust chips`, (await q.$$('[data-testid=contact-chips] li')).length === 3 && (await q.textContent('[data-testid=contact-chips]')).includes(chip))
+  ok(`${path}: chat-to-print graphic shown, hidden from screen readers`, (await q.getAttribute('[data-testid=contact-chat-print]', 'aria-hidden')) === 'true')
+  const services = await q.$$eval('[data-testid=contact-services] a', (a) => a.map((x) => x.href))
+  ok(`${path}: four service cards open WhatsApp with a message`, services.length === 4 && services.every((h) => /^https:\/\/wa\.me\/\d+\?text=.+/.test(h)))
+  const direct = await q.$$eval('[data-testid=contact-direct] li', (li) => li.map((x) => x.querySelector('a').getAttribute('href')))
+  ok(`${path}: WhatsApp, call, email and office cards`, direct.length === 4 && direct[0].startsWith('https://wa.me/') && /^tel:\+?\d{8,}$/.test(direct[1]) && direct[2].startsWith('mailto:') && direct[3] === '#location', direct.join(' '))
+  const copy = q.locator('[data-testid=contact-direct] button').first()
+  await copy.click(); await q.waitForTimeout(200)
+  ok(`${path}: copy button copies the number`, /^\+?[\d\s-]{8,}$/.test(await q.evaluate(() => navigator.clipboard.readText())) && /Copied|কপি হয়েছে/.test(await copy.textContent()))
+  await q.fill('#name', 'Test Customer'); await q.waitForTimeout(200)
+  ok(`${path}: form shows a live WhatsApp preview`, (await q.textContent('[data-testid=inquiry-preview]')).includes('Test Customer'))
+  ok(`${path}: three custom-order steps and a link to How we work`, (await q.$$('[data-testid=contact-steps] ol > li')).length === 3 && (await q.$$('[data-testid=contact-steps] a[href$="/about#journey-title"]')).length === 1)
+  ok(`${path}: own map with Sylhet and 7 cities, Google Maps link, no third-party map`, (await q.getAttribute('[data-testid=contact-map]', 'role')) === 'img' && (await q.$$('[data-testid=contact-map] .bdm-city')).length === 7 && (await q.getAttribute('[data-testid=contact-maps-link]', 'href')).startsWith('https://www.google.com/maps/') && (await q.$$('iframe')).length === 0)
+  const lds = (await q.$$eval('script[type="application/ld+json"]', (s) => s.map((x) => x.textContent))).map((x) => JSON.parse(x))
+  const graph = lds.flatMap((x) => x['@graph'] || [x])
+  const faq = graph.find((x) => x['@type'] === 'FAQPage')
+  ok(`${path}: ContactPage + FAQPage JSON-LD, FAQ says bKash or bank`, graph.some((x) => x['@type'] === 'ContactPage') && faq && faq.mainEntity.length === 7 && faq.mainEntity[0].acceptedAnswer.text.includes(bank))
+  ok(`${path}: search title`, (await q.title()) === title, await q.title())
+  ok(`${path}: no page errors`, errs.length === 0, errs.join(' | '))
+  await ctx.close()
+}
+{
+  const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, isMobile: true })
+  const q = await ctx.newPage()
+  await q.goto(B + '/contact', { waitUntil: 'networkidle' })
+  ok('/contact phone: no horizontal overflow', await q.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1))
+  await ctx.close()
+}
+
 await b.close()
 console.log(results.join('\n'))
 const failed = results.filter((x) => x.startsWith('FAIL')).length

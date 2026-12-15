@@ -24,6 +24,7 @@ export default {
   filePick: 'Choose an image or 3D file to reference',
   fileHint: "Uploads aren't stored here; after you tap send, attach the file directly in the WhatsApp chat.",
   send: 'Send via WhatsApp',
+  preview: 'Your WhatsApp message',
   sent: 'WhatsApp opened with your details. Press send there.',
   privacy: 'Your details are formatted into a WhatsApp message and opened in a new tab. Nothing is stored on this site.',
   msgHello: 'Hello 3D Verse,',

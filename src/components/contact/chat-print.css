@@ -1,0 +1,87 @@
+/* Contact hero: chat to print (ChatToPrint.jsx). One 10 s loop; every moving
+   part animates transform/opacity only. Sizes are in em of a cqw-based font,
+   so the whole card scales with its width. */
+.ctp-card {
+  position: relative; overflow: hidden; width: 100%; aspect-ratio: 1 / 1.08;
+  container-type: inline-size; border-radius: 1.5rem; border: 1px solid rgb(var(--line));
+  background: rgb(var(--paper)); box-shadow: 0 30px 60px -30px rgb(0 0 0 / 0.25);
+}
+.ctp-card[data-paused] * { animation-play-state: paused !important; }
+.ctp { position: absolute; inset: 0; display: flex; flex-direction: column; font-size: 3.6cqw; color: rgb(var(--ink)); }
+.ctp-head { display: flex; align-items: center; gap: 0.7em; padding: 0.85em 1.1em; border-bottom: 1px solid rgb(var(--line)); background: rgb(var(--cream) / 0.6); }
+.ctp-avatar { display: grid; place-items: center; width: 2.4em; height: 2.4em; border-radius: 50%; background: rgb(var(--clay)); color: #fff; }
+.ctp-avatar svg { width: 1.25em; height: 1.25em; }
+.ctp-who b { display: block; font-weight: 600; line-height: 1.2; }
+.ctp-online { font-size: 0.78em; color: rgb(var(--stone)); }
+.ctp-online i { display: inline-block; width: 0.55em; height: 0.55em; margin-right: 0.15em; border-radius: 50%; background: #22c55e; }
+.ctp-body {
+  position: relative; flex: 1; display: flex; flex-direction: column; gap: 0.75em; padding: 1em 1.1em 1.1em;
+  background-image: radial-gradient(rgb(var(--stone) / 0.14) 1px, transparent 1.2px); background-size: 1.4em 1.4em;
+}
+.ctp-msg { max-width: 82%; min-width: 0; margin: 0; padding: 0.6em 0.85em; border-radius: 1.1em; font-size: 0.95em; line-height: 1.38; box-shadow: 0 1px 1px rgb(0 0 0 / 0.08); }
+.ctp-me { align-self: flex-end; border-top-right-radius: 0.3em; background: #d9fdd3; color: #111b21; }
+.ctp-photo { position: relative; display: grid; place-items: center; height: 5.4em; margin: -0.2em -0.35em 0.55em; border-radius: 0.75em; background: radial-gradient(circle at 40% 35%, #f7eedd, #d8c19a 75%); color: #7a5c38; }
+.ctp-photo svg { width: 3em; height: 3em; fill: rgb(255 255 255 / 0.45); }
+.ctp-photo .ctp-photo-tag { position: absolute; right: 0.45em; bottom: 0.45em; width: 1.05em; height: 1.05em; fill: none; color: rgb(17 27 33 / 0.55); }
+.ctp-ticks { display: inline-block; width: 1.05em; height: 1.05em; margin-left: 0.35em; vertical-align: -0.2em; color: #53bdeb; }
+.ctp-slot { position: relative; align-self: flex-start; max-width: 82%; }
+.ctp-slot .ctp-msg { max-width: none; }
+.ctp-them { border-top-left-radius: 0.3em; background: rgb(var(--paper)); border: 1px solid rgb(var(--line)); }
+.ctp-typing { position: absolute; left: 0; top: 0; display: flex; gap: 0.3em; margin: 0; padding: 0.75em 0.9em; border-radius: 1.1em; border-top-left-radius: 0.3em; background: rgb(var(--paper)); border: 1px solid rgb(var(--line)); }
+.ctp-typing i { width: 0.45em; height: 0.45em; border-radius: 50%; background: rgb(var(--stone)); animation: ctp-t1 10s linear infinite; }
+.ctp-typing i:nth-child(2) { animation-name: ctp-t2; } .ctp-typing i:nth-child(3) { animation-name: ctp-t3; }
+/* The dots bounce only while the typing bubble shows, on the same 10 s clock as everything else
+   (a separate short infinite loop here kept Chrome restyling every frame). */
+@keyframes ctp-t1{0%{transform:translateY(0);opacity:.45}13.0%{transform:translateY(0);opacity:.45}13.8%{transform:translateY(-0.3em);opacity:1}14.6%{transform:translateY(0);opacity:.45}16.0%{transform:translateY(0);opacity:.45}16.8%{transform:translateY(-0.3em);opacity:1}17.6%{transform:translateY(0);opacity:.45}19.0%{transform:translateY(0);opacity:.45}19.8%{transform:translateY(-0.3em);opacity:1}20.6%{transform:translateY(0);opacity:.45}22.0%{transform:translateY(0);opacity:.45}22.8%{transform:translateY(-0.3em);opacity:1}23.6%{transform:translateY(0);opacity:.45}100%{transform:translateY(0);opacity:.45}}
+@keyframes ctp-t2{0%{transform:translateY(0);opacity:.45}13.5%{transform:translateY(0);opacity:.45}14.3%{transform:translateY(-0.3em);opacity:1}15.1%{transform:translateY(0);opacity:.45}16.5%{transform:translateY(0);opacity:.45}17.3%{transform:translateY(-0.3em);opacity:1}18.1%{transform:translateY(0);opacity:.45}19.5%{transform:translateY(0);opacity:.45}20.3%{transform:translateY(-0.3em);opacity:1}21.1%{transform:translateY(0);opacity:.45}22.5%{transform:translateY(0);opacity:.45}23.3%{transform:translateY(-0.3em);opacity:1}24.1%{transform:translateY(0);opacity:.45}100%{transform:translateY(0);opacity:.45}}
+@keyframes ctp-t3{0%{transform:translateY(0);opacity:.45}14.0%{transform:translateY(0);opacity:.45}14.8%{transform:translateY(-0.3em);opacity:1}15.6%{transform:translateY(0);opacity:.45}17.0%{transform:translateY(0);opacity:.45}17.8%{transform:translateY(-0.3em);opacity:1}18.6%{transform:translateY(0);opacity:.45}20.0%{transform:translateY(0);opacity:.45}20.8%{transform:translateY(-0.3em);opacity:1}21.6%{transform:translateY(0);opacity:.45}23.0%{transform:translateY(0);opacity:.45}23.8%{transform:translateY(-0.3em);opacity:1}24.6%{transform:translateY(0);opacity:.45}100%{transform:translateY(0);opacity:.45}}
+.dark .ctp-me { background: #005c4b; color: #e9edef; }
+
+.ctp-status { margin-top: auto; display: flex; align-items: center; gap: 0.85em; padding: 0.8em; border-radius: 1em; background: #1f1d1a; color: #f3ede4; box-shadow: 0 14px 30px -16px rgb(0 0 0 / 0.5); }
+.dark .ctp-status { background: #38332d; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.06), 0 14px 30px -16px rgb(0 0 0 / 0.6); }
+.ctp-print { position: relative; flex: none; width: 3.6em; height: 3.6em; border-radius: 0.7em; background: rgb(255 255 255 / 0.06); }
+.ctp-print svg { position: absolute; inset: 0.45em; width: calc(100% - 0.9em); height: calc(100% - 0.9em); }
+.ctp-skull-ghost { color: rgb(255 255 255 / 0.22); }
+.ctp-clip { position: absolute; inset: 0.45em; overflow: hidden; }
+.ctp-clip::before { content: ''; position: absolute; z-index: 1; left: 0; right: 0; top: 0; height: 2px; background: #ff9a52; box-shadow: 0 0 6px #ff9a52; }
+.ctp-clip-in { position: absolute; inset: 0; }
+.ctp-clip-in svg { inset: 0; width: 100%; height: 100%; }
+.ctp-skull { color: #f1e6d2; fill: rgb(241 230 210 / 0.35); }
+.ctp-track-wrap { position: relative; flex: 1; min-width: 0; }
+.ctp-track { position: absolute; left: 16.67%; right: 16.67%; top: 0.29em; height: 0.22em; border-radius: 1em; background: rgb(255 255 255 / 0.16); overflow: hidden; }
+.ctp-fill { position: absolute; inset: 0; background: #d4724a; transform-origin: left center; }
+.ctp-stages { position: relative; display: grid; grid-template-columns: repeat(3, 1fr); margin: 0; padding: 0; list-style: none; font-size: 0.72em; }
+.ctp-stages li { display: flex; flex-direction: column; align-items: center; gap: 0.35em; color: rgb(243 237 228 / 0.85); white-space: nowrap; }
+.ctp-dot { position: relative; width: 1.1em; height: 1.1em; border-radius: 50%; background: #3a3631; box-shadow: inset 0 0 0 2px rgb(255 255 255 / 0.2); }
+.ctp-dot::after { content: ''; position: absolute; inset: 0; border-radius: 50%; background: #d4724a; box-shadow: 0 0 0 3px rgb(212 114 74 / 0.3); }
+.ctp-labels { position: relative; height: 1.4em; margin-top: 0.55em; font-size: 0.8em; }
+.ctp-labels span { position: absolute; left: 0; right: 0; top: 0; display: flex; align-items: center; justify-content: center; gap: 0.35em; }
+.ctp-printing { color: #ffb37a; }
+.ctp-delivered { color: #86efac; font-weight: 600; }
+.ctp-delivered svg { width: 1.15em; height: 1.15em; }
+
+/* ---- Timeline (10 s) ---- */
+.ctp-a1, .ctp-a2, .ctp-a3, .ctp-a4, .ctp-fill, .ctp-clip, .ctp-clip-in, .ctp-printing, .ctp-delivered, .ctp-dot::after { animation-duration: 10s; animation-iteration-count: infinite; animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1); animation-fill-mode: both; }
+.ctp-a1 { animation-name: ctp-a1; } .ctp-a2 { animation-name: ctp-a2; } .ctp-a3 { animation-name: ctp-a3; } .ctp-a4 { animation-name: ctp-a4; }
+.ctp-fill { animation-name: ctp-fill; animation-timing-function: linear; }
+.ctp-clip { animation-name: ctp-clip; animation-timing-function: linear; } .ctp-clip-in { animation-name: ctp-clip-in; animation-timing-function: linear; }
+.ctp-printing { animation-name: ctp-printing; } .ctp-delivered { animation-name: ctp-delivered; }
+.ctp-d1::after { animation-name: ctp-d1; } .ctp-d2::after { animation-name: ctp-d2; } .ctp-d3::after { animation-name: ctp-d3; }
+
+@keyframes ctp-a1 { 0%, 4% { opacity: 0; transform: translateY(0.8em) scale(0.96); } 9%, 93% { opacity: 1; transform: none; } 98%, 100% { opacity: 0; transform: none; } }
+@keyframes ctp-a2 { 0%, 12% { opacity: 0; transform: translateY(0.5em); } 15%, 23% { opacity: 1; transform: none; } 25%, 100% { opacity: 0; transform: none; } }
+@keyframes ctp-a3 { 0%, 24% { opacity: 0; transform: translateY(0.8em) scale(0.96); } 29%, 93% { opacity: 1; transform: none; } 98%, 100% { opacity: 0; transform: none; } }
+@keyframes ctp-a4 { 0%, 33% { opacity: 0; transform: translateY(1.5em); } 38%, 93% { opacity: 1; transform: none; } 98%, 100% { opacity: 0; transform: none; } }
+@keyframes ctp-fill { 0%, 39% { transform: scaleX(0); } 76%, 99% { transform: scaleX(1); } 100% { transform: scaleX(0); } }
+@keyframes ctp-clip { 0%, 43% { transform: translateY(100%); } 72%, 99% { transform: translateY(0); } 100% { transform: translateY(100%); } }
+@keyframes ctp-clip-in { 0%, 43% { transform: translateY(-100%); } 72%, 99% { transform: translateY(0); } 100% { transform: translateY(-100%); } }
+@keyframes ctp-d1 { 0%, 39% { opacity: 0; transform: scale(0.3); } 42%, 99% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+@keyframes ctp-d2 { 0%, 56% { opacity: 0; transform: scale(0.3); } 59%, 99% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+@keyframes ctp-d3 { 0%, 75% { opacity: 0; transform: scale(0.3); } 78%, 99% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+@keyframes ctp-printing { 0%, 39% { opacity: 0; } 42%, 74% { opacity: 1; } 77%, 100% { opacity: 0; } }
+@keyframes ctp-delivered { 0%, 77% { opacity: 0; transform: scale(0.7); } 81%, 93% { opacity: 1; transform: none; } 98%, 100% { opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .ctp *, .ctp *::after { animation: none !important; }
+  .ctp-a2, .ctp-printing { opacity: 0; }
+}

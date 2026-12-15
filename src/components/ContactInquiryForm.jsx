@@ -34,11 +34,9 @@ export default function ContactInquiryForm({ whatsappNumber }) {
     return Object.keys(e).length === 0
   }
 
-  function onSubmit(e) {
-    e.preventDefault()
-    if (!validate()) return
-    // Written in the visitor's language; the team reads both.
-    const lines = [
+  // Written in the visitor's language; the team reads both.
+  function compose() {
+    return [
       t('inquiry.msgHello'),
       t('inquiry.msgIntro'),
       '',
@@ -52,8 +50,14 @@ export default function ContactInquiryForm({ whatsappNumber }) {
       `${t('inquiry.msgDetails')}:`,
       form.message.trim(),
       fileName ? `\n(${t('inquiry.msgFile')}: ${fileName})` : '',
-    ]
-    const text = encodeURIComponent(lines.filter((l) => l !== undefined).join('\n'))
+    ].filter((l) => l !== undefined).join('\n')
+  }
+  const started = Boolean(form.name.trim() || form.message.trim() || form.project.trim())
+
+  function onSubmit(e) {
+    e.preventDefault()
+    if (!validate()) return
+    const text = encodeURIComponent(compose())
     window.open(`https://wa.me/${whatsappNumber}?text=${text}`, '_blank', 'noopener,noreferrer')
     setSent(true)
   }
@@ -103,6 +107,16 @@ export default function ContactInquiryForm({ whatsappNumber }) {
           {t('inquiry.fileHint')}
         </p>
       </div>
+
+      {/* Live preview of exactly what WhatsApp will receive */}
+      {started && (
+        <div className="enter mt-6 rounded-2xl bg-cream/60 p-3" data-testid="inquiry-preview">
+          <p className="mb-2 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-stone">
+            <IconWhatsapp className="h-3.5 w-3.5 text-[#25d366]" /> {t('inquiry.preview')}
+          </p>
+          <p className="ml-auto max-h-48 w-fit max-w-[92%] overflow-y-auto whitespace-pre-line rounded-2xl rounded-tr-sm bg-[#d9fdd3] px-3 py-2 text-[13px] leading-relaxed text-[#111b21] shadow-sm">{compose()}</p>
+        </div>
+      )}
 
       <div className="mt-6 flex flex-col items-start gap-3 sm:flex-row sm:items-center">
         <Button type="submit" className="w-full sm:w-auto">
