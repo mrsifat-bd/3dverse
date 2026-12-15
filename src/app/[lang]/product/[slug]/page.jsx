@@ -23,10 +23,14 @@ export const revalidate = 60
 // Products/categories added after a deploy are rendered on first visit.
 export const dynamicParams = true
 
+// Pre-built at deploy time, except an over-long address (over 120 characters):
+// the build cannot write a file name that long, so such a product is rendered
+// on its first visit instead (dynamicParams) and the deploy still succeeds.
+const MAX_PREBUILT_SLUG = 120
 export async function generateStaticParams() {
   try {
     const slugs = await getAllSlugs()
-    return slugs.map((slug) => ({ slug }))
+    return slugs.filter((slug) => String(slug).length <= MAX_PREBUILT_SLUG).map((slug) => ({ slug }))
   } catch {
     return []
   }

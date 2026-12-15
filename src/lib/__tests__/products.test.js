@@ -37,5 +37,11 @@ describe('format helpers', () => {
   })
   it('slugifies text', () => {
     expect(slugify('Human Skull Model!')).toBe('human-skull-model')
+    // A pasted description is cut to a short address, at a word.
+    const long = slugify('Bring clean clinic-ready charm to your desk with this 3D printed molar tooth pen holder dental desk organizer sculpted in a crisp white finish')
+    expect(long.length).toBeLessThanOrEqual(80)
+    expect(long.startsWith('bring-clean-clinic-ready-charm-to-your-desk')).toBe(true)
+    expect(long.endsWith('-')).toBe(false)
+    expect('bring-clean-clinic-ready-charm-to-your-desk-with-this-3d-printed-molar-tooth-pen-holder'.startsWith(long)).toBe(true)
   })
 })

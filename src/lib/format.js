@@ -93,13 +93,21 @@ export function productVideoUrl(product) {
   }
 }
 
+// Web addresses stay short: at most SLUG_MAX characters, cut at a word.
+// (A whole description pasted into the name once made a 700-character slug,
+// and the build could not write a file that long.)
+export const SLUG_MAX = 80
 export function slugify(text) {
-  return String(text)
+  const s = String(text)
     .toLowerCase()
     .trim()
     .replace(/[^a-z0-9\s-]/g, '')
     .replace(/\s+/g, '-')
     .replace(/-+/g, '-')
+  if (s.length <= SLUG_MAX) return s
+  const cut = s.slice(0, SLUG_MAX + 1)
+  const atWord = cut.lastIndexOf('-')
+  return (atWord > 20 ? cut.slice(0, atWord) : s.slice(0, SLUG_MAX)).replace(/-+$/, '')
 }
 
 // Which script a piece of free text is written in — used to mark product data

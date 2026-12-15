@@ -48,6 +48,24 @@ async function diff(a, b2) {
   for (let i = 0; i < x.length; i += 3) if (Math.abs(x[i] - y[i]) + Math.abs(x[i + 1] - y[i + 1]) + Math.abs(x[i + 2] - y[i + 2]) > 30) n++
   return n / (x.length / 3)
 }
+// A stage shot taken once the eased (spring) scene has come to rest: slow CI
+// machines can still be moving after a fixed wait.
+async function settledShot(p, maxMs = 8000) {
+  let prev = await stageShot(p)
+  for (let t = 0; t < maxMs; t += 400) {
+    await p.waitForTimeout(400)
+    const next = await stageShot(p)
+    if ((await diff(prev, next)) < 0.001) return next
+    prev = next
+  }
+  return prev
+}
+// Waits for the step label to read `want` (up to maxMs); returns the last label.
+async function waitLabel(p, want, maxMs = 8000) {
+  let l = ''
+  for (let t = 0; t <= maxMs; t += 250) { l = await label(p); if (l === want) return l; await p.waitForTimeout(250) }
+  return l
+}
 const mode = (p) => p.getAttribute('[data-testid=journey-stage]', 'data-mode')
 async function waitReady(p) {
   for (let k = 0; k < 40; k++) { if ((await mode(p)) === '3d') return true; await p.waitForTimeout(250) }
@@ -78,10 +96,10 @@ ok('the step text in view matches the scene (centred block = active step)', awai
   return inView === 5
 }))
 // Scroll-linked and reversible: the same scroll position draws the same frame.
-await go(p, 0.3, 700); const a1 = await stageShot(p)
-await go(p, 0.36, 700); const a2 = await stageShot(p)
+await go(p, 0.3, 700); const a1 = await settledShot(p)
+await go(p, 0.36, 700); const a2 = await settledShot(p)
 await go(p, 0.8, 700)
-await go(p, 0.3, 700); const a3 = await stageShot(p)
+await go(p, 0.3, 700); const a3 = await settledShot(p)
 const d12 = await diff(a1, a2), d13 = await diff(a1, a3)
 ok('the scene changes with scroll position', d12 > 0.01, String(d12))
 ok('scrolling back up reverses to the same frame (scroll-linked, not autoplay)', d13 < 0.005, String(d13))
@@ -108,7 +126,8 @@ ok('after refresh the stage matches the scroll position (step 03)', (await label
 await p.getByRole('link', { name: 'Browse the shop' }).click(); await p.waitForURL('**/shop'); await p.waitForTimeout(500)
 await p.goBack({ waitUntil: 'networkidle' }); await p.waitForTimeout(1200)
 await go(p, (4 + 0.5) / 6, 800)
-ok('shop link works; browser back returns to a working journey (step 05)', (await label(p)) === 'Step 05 of 06' && await waitReady(p))
+const backLabel = await waitLabel(p, 'Step 05 of 06')
+ok('shop link works; browser back returns to a working journey (step 05)', backLabel === 'Step 05 of 06' && await waitReady(p), backLabel)
 await p.goForward(); await p.waitForURL('**/shop'); await p.goBack(); await p.waitForTimeout(800)
 ok('other About sections still there (what we do, team, values, contact)', await p.evaluate(() => ['What we do', 'What we care about', 'Contact us', 'Maksudur Rahman Rahat'].every((t) => document.body.innerText.includes(t))))
 ok('no console errors (desktop)', p.errs.length === 0, p.errs.join(' | '))
