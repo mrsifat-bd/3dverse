@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { beforeEach, afterEach, describe, it, expect, vi } from 'vitest'
-import { writeBangla, buildPrompt, modelChain } from '@/lib/banglaWriter'
+import { writeBangla, buildPrompt, modelChain, thinkingConfigFor } from '@/lib/banglaWriter'
 
 let reply, sent
 beforeEach(() => {
@@ -79,6 +79,35 @@ describe('Bangla description writer (Gemini)', () => {
     expect(r.ok).toBe(true)
     expect(bodies.length).toBe(2)
     expect(bodies[1].generationConfig.thinkingConfig).toBeUndefined()
+  })
+  it('a plain "invalid argument" answer (seen live) is retried without the thinking setting', async () => {
+    const bodies = []
+    vi.stubGlobal('fetch', vi.fn(async (url, init) => {
+      const b = JSON.parse(init.body); bodies.push(b)
+      if (b.generationConfig.thinkingConfig) return new Response(JSON.stringify({ error: { code: 400, message: 'Request contains an invalid argument.', status: 'INVALID_ARGUMENT' } }), { status: 400 })
+      return new Response(JSON.stringify(reply.body), { status: 200 })
+    }))
+    const r = await writeBangla({ description: '3D printed molar tooth pen holder.' })
+    expect(r.ok).toBe(true)
+    expect(bodies.length).toBe(2)
+    expect(bodies[1].generationConfig.thinkingConfig).toBeUndefined()
+  })
+  it('a model that still answers 400 hands over to the next model', async () => {
+    const seen = []
+    vi.stubGlobal('fetch', vi.fn(async (url) => {
+      const model = decodeURIComponent(String(url).split('/models/')[1].split(':')[0]); seen.push(model)
+      if (model === 'gemini-2.5-flash') return new Response(JSON.stringify({ error: { message: 'Request contains an invalid argument.' } }), { status: 400 })
+      return new Response(JSON.stringify(reply.body), { status: 200 })
+    }))
+    const r = await writeBangla({ description: '3D printed molar tooth pen holder.' })
+    expect(r.ok).toBe(true)
+    expect(r.model).toBe('gemini-flash-latest')
+    expect(seen).toEqual(['gemini-2.5-flash', 'gemini-2.5-flash', 'gemini-flash-latest'])
+  })
+  it('asks each model family for little thinking in its own way', () => {
+    expect(thinkingConfigFor('gemini-2.5-flash')).toEqual({ thinkingBudget: 0 })
+    expect(thinkingConfigFor('gemini-3-flash-preview')).toEqual({ thinkingLevel: 'low' })
+    expect(thinkingConfigFor('gemini-2.0-flash')).toBeNull()
   })
   it('when every model times out, the message is plain', async () => {
     vi.stubGlobal('fetch', vi.fn((url, init) => new Promise((_, reject) => init.signal.addEventListener('abort', () => reject(Object.assign(new Error('aborted'), { name: 'AbortError' }))))))

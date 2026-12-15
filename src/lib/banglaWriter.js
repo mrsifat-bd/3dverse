@@ -40,30 +40,41 @@ export function buildPrompt({ name, description, category }) {
   ].join('\n')
 }
 
-const RETRY_NEXT = new Set([404, 429, 500, 502, 503, 504])
+const RETRY_NEXT = new Set([400, 404, 429, 500, 502, 503, 504])
 
-// Thinking models are slow for a translation; turn thinking off (fast answer,
-// same quality for this job). Models that refuse the setting are asked again
-// without it.
-function body(prompt, thinking) {
+// Thinking models are slow for a translation, so ask for the least thinking the
+// model allows: Gemini 2.5 takes thinkingBudget 0, Gemini 3 takes
+// thinkingLevel "low". Any model that rejects the setting (Google answers a
+// plain "Request contains an invalid argument." for some) is asked again with
+// no thinking setting at all.
+export function thinkingConfigFor(model) {
+  if (/gemini-3/i.test(model)) return { thinkingLevel: 'low' }
+  if (/gemini-2\.5|flash-latest|flash-lite-latest|pro-latest/i.test(model)) return { thinkingBudget: 0 }
+  return null
+}
+
+export function requestBody(prompt, thinkingConfig) {
   const generationConfig = { temperature: 0.3, maxOutputTokens: 2048, responseMimeType: 'application/json' }
-  if (thinking) generationConfig.thinkingConfig = { thinkingBudget: 0 }
+  if (thinkingConfig) generationConfig.thinkingConfig = thinkingConfig
   return JSON.stringify({ contents: [{ role: 'user', parts: [{ text: prompt }] }], generationConfig })
 }
 
-async function callModel(model, prompt, timeoutMs, thinking = true) {
+const isKeyError = (status, msg) => status === 400 && /api key|API_KEY/i.test(msg || '')
+
+async function callModel(model, prompt, timeoutMs, withThinking = true) {
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), timeoutMs)
+  const thinkingConfig = withThinking ? thinkingConfigFor(model) : null
   try {
     const res = await fetch(`${ENDPOINT}/${encodeURIComponent(model)}:generateContent`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey() },
-      body: body(prompt, thinking),
+      body: requestBody(prompt, thinkingConfig),
       signal: controller.signal,
       cache: 'no-store',
     })
     const data = await res.json().catch(() => null)
-    if (!res.ok && res.status === 400 && thinking && /thinking/i.test(data?.error?.message || '')) {
+    if (!res.ok && res.status === 400 && thinkingConfig && !isKeyError(res.status, data?.error?.message)) {
       clearTimeout(timer)
       return callModel(model, prompt, timeoutMs, false)
     }
@@ -101,7 +112,7 @@ export async function writeBangla({ name, description, category }, { perModelMs 
     const { res, data } = r
     if (!res.ok) {
       const msg = data?.error?.message || `Gemini error (HTTP ${res.status}).`
-      if (res.status === 400 && /api key|API_KEY/i.test(msg)) return { ok: false, status: 502, error: 'The Gemini key on the server is not valid. Make a new free key in Google AI Studio and update GEMINI_API_KEY in Vercel.' }
+      if (isKeyError(res.status, msg)) return { ok: false, status: 502, error: 'The Gemini key on the server is not valid. Make a new free key in Google AI Studio and update GEMINI_API_KEY in Vercel.' }
       if (res.status === 403) return { ok: false, status: 502, error: 'The Gemini key is not allowed to use the Gemini API. Check the key in Google AI Studio.' }
       last = res.status === 429
         ? { ok: false, status: 429, error: 'Free Gemini limit reached for now. Try again in a minute.' }
