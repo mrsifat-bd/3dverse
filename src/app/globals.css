@@ -580,16 +580,13 @@
 @keyframes order-dot { 0% { transform: translateX(0); opacity: 0; } 8% { opacity: 1; } 45%, 55% { transform: translateX(calc(50cqw - 5px)); } 92% { opacity: 1; } 100% { transform: translateX(calc(100cqw - 10px)); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .order-dot { animation: none; display: none; } }
 
-/* Contact final CTA: faint print layers rising behind the card. A real child
-   element (not ::before), transform only, so it stays on the compositor. */
+/* Contact final CTA: faint print layers behind the card. Kept still: moving a
+   card-sized striped layer cost a phone a third of its main thread. */
 .cta-lines {
-  position: absolute; inset: -12px 0; pointer-events: none;
+  position: absolute; inset: 0; pointer-events: none;
   background: repeating-linear-gradient(0deg, rgb(var(--paper) / 0.05) 0 1px, transparent 1px 12px);
-  animation: cta-rise 1.6s linear infinite; will-change: transform;
 }
 .cta-layers::after {
   content: ''; position: absolute; left: 50%; bottom: -40%; width: 70%; height: 80%; transform: translateX(-50%);
   border-radius: 50%; background: radial-gradient(closest-side, rgb(var(--clay) / 0.35), transparent); pointer-events: none;
 }
-@keyframes cta-rise { from { transform: translateY(0); } to { transform: translateY(-12px); } }
-@media (prefers-reduced-motion: reduce) { .cta-lines { animation: none; } }
