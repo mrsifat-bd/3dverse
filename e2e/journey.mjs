@@ -267,6 +267,21 @@ for (const [path, h1, chip, bank, title] of [
   await ctx.close()
 }
 
+// ---- No horizontal overflow at any moment while scrolling About and Contact ---------------
+for (const [path, vp] of [['/about', { width: 1280, height: 800 }], ['/contact', { width: 1280, height: 800 }], ['/contact', { width: 390, height: 844 }], ['/about', { width: 390, height: 844 }]]) {
+  const ctx = await b.newContext({ viewport: vp })
+  const q = await ctx.newPage()
+  await q.goto(B + path, { waitUntil: 'networkidle' })
+  const H = await q.evaluate(() => document.body.scrollHeight)
+  let worst = 0
+  for (let y = 0; y < H; y += 200) {
+    await q.evaluate((y) => window.scrollTo({ top: y, behavior: 'instant' }), y)
+    for (const w of [40, 700]) { await q.waitForTimeout(w); worst = Math.max(worst, await q.evaluate(() => document.documentElement.scrollWidth - innerWidth)) }
+  }
+  ok(`${path} ${vp.width}px: never wider than the screen while scrolling`, worst <= 1, `${worst}px`)
+  await ctx.close()
+}
+
 await b.close()
 console.log(results.join('\n'))
 const failed = results.filter((x) => x.startsWith('FAIL')).length

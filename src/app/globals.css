@@ -573,12 +573,11 @@
 .dark .pl-base, .dark .pl-head-body { fill: #3a3731; }
 .dark .pl-ghost { opacity: 0.18; }
 
-/* The moving wrapper has a real height: a zero-height box gets no compositor layer and is animated on the main thread. */
 /* About: a parcel dot travels along the dashed line between the order steps. */
-.order-track { background-image: linear-gradient(to right, rgb(var(--clay) / 0.45) 50%, transparent 0); background-size: 10px 2px; background-repeat: repeat-x; background-position: center; }
-.order-dot { position: absolute; left: 0; top: calc(50% - 5px); width: calc(100% - 10px); height: 10px; animation: order-dot 4.5s cubic-bezier(0.65, 0, 0.35, 1) infinite; will-change: transform; }
-.order-dot::before { content: ''; position: absolute; left: 0; top: 0; width: 10px; height: 10px; border-radius: 50%; background: rgb(var(--clay)); box-shadow: 0 0 0 4px rgb(var(--clay) / 0.18); }
-@keyframes order-dot { 0% { transform: translateX(0); opacity: 0; } 8% { opacity: 1; } 45%, 55% { transform: translateX(50%); } 92% { opacity: 1; } 100% { transform: translateX(100%); opacity: 0; } }
+.order-track { container-type: inline-size; background-image: linear-gradient(to right, rgb(var(--clay) / 0.45) 50%, transparent 0); background-size: 10px 2px; background-repeat: repeat-x; background-position: center; }
+/* The dot itself (10 px) travels the track's width (cqw of the track): no wide moving box that could stick out past the page edge. */
+.order-dot { position: absolute; left: 0; top: calc(50% - 5px); width: 10px; height: 10px; border-radius: 50%; background: rgb(var(--clay)); box-shadow: 0 0 0 4px rgb(var(--clay) / 0.18); animation: order-dot 4.5s cubic-bezier(0.65, 0, 0.35, 1) infinite; will-change: transform; }
+@keyframes order-dot { 0% { transform: translateX(0); opacity: 0; } 8% { opacity: 1; } 45%, 55% { transform: translateX(calc(50cqw - 5px)); } 92% { opacity: 1; } 100% { transform: translateX(calc(100cqw - 10px)); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .order-dot { animation: none; display: none; } }
 
 /* Contact final CTA: faint print layers rising behind the card. A real child

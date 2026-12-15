@@ -279,7 +279,7 @@ export default async function ContactPage(props) {
               </a>
             </div>
           </div>
-          <div className="mx-auto w-full max-w-md rounded-3xl border border-line bg-paper p-6 sm:p-8">
+          <div className="mx-auto w-full max-w-md overflow-hidden rounded-3xl border border-line bg-paper p-6 sm:p-8">
             <DeliveryMap cities={c.cities} title={c.mapTitle} />
           </div>
         </div>
