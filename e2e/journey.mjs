@@ -115,8 +115,10 @@ ok('final CTA: "Delivered across Bangladesh" + link to /shop', (await p.textCont
 await go(p, 0.05, 500)
 await p.getByRole('button', { name: /^Go to step 4:/ }).focus()
 const focusVisible = await p.evaluate(() => getComputedStyle(document.activeElement.querySelector('span')).boxShadow !== 'none')
-await p.keyboard.press('Enter'); await p.waitForTimeout(1600)
-ok('keyboard: "Go to step 4" scrolls to step 4, with a visible focus ring', (await label(p)) === 'Step 04 of 06' && focusVisible, `${await label(p)} ${focusVisible}`)
+await p.keyboard.press('Enter')
+// Smooth scrolling can take a few seconds on slow CI: wait for the label.
+const kbLabel = await waitLabel(p, 'Step 04 of 06')
+ok('keyboard: "Go to step 4" scrolls to step 4, with a visible focus ring', kbLabel === 'Step 04 of 06' && focusVisible, `${kbLabel} ${focusVisible}`)
 ok('no horizontal overflow (desktop)', await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1))
 // Refresh in the middle, then away and back.
 await go(p, (2 + 0.5) / 6, 500)
