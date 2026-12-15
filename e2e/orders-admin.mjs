@@ -198,6 +198,16 @@ await p.getByRole('checkbox', { name: 'Gifts' }).check()
 await p.route(B + '/api/admin/bangla-description', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ name_bn: 'কিউএ হার্ট মডেল', description_bn: 'পড়াশোনার জন্য ৩ডি প্রিন্ট করা হার্ট মডেল।' }) }))
 await p.getByRole('button', { name: /Generate Bangla from English/ }).click(); await p.waitForTimeout(700)
 ok('bangla: draft fills the Bangla fields for review', (await p.inputValue('#description_bn')) === 'পড়াশোনার জন্য ৩ডি প্রিন্ট করা হার্ট মডেল।' && (await p.inputValue('#name_bn')) === 'কিউএ হার্ট মডেল')
+// Weight: an existing product keeps its saved weight; the hint shows the shop
+// rule (price ÷ 6 g + 80 g packaging + 200 g, at least 0.3 kg) with "use this".
+ok('weight: saved weight kept when editing', (await p.inputValue('#weight_kg')) === '0.25', await p.inputValue('#weight_kg'))
+const hint = (await p.locator('#weight_kg').locator('xpath=..').innerText()).replace(/\s+/g, ' ')
+ok('weight: hint = 167 g filament + 80 g packaging + 200 g = 0.447 kg', hint.includes('167 g filament + 80 g packaging + 200 g = 0.447 kg'), hint)
+await p.getByRole('button', { name: 'use this' }).click()
+ok('weight: "use this" fills 0.447', (await p.inputValue('#weight_kg')) === '0.447')
+await p.fill('#price', '60'); await p.waitForTimeout(150)
+ok('weight: cheap item never below 0.3 kg', (await p.inputValue('#weight_kg')) === '0.3' && /\(minimum 0\.3 kg\)/.test(await p.locator('#weight_kg').locator('xpath=..').innerText()), await p.inputValue('#weight_kg'))
+await p.fill('#price', '1000'); await p.waitForTimeout(150)
 await p.screenshot({ path: OUT + '/qa-product-form.png', fullPage: true })
 await p.getByRole('button', { name: 'Save changes' }).click()
 await p.waitForURL('**/admin/products', { timeout: 8000 }).catch(() => {})
@@ -208,6 +218,7 @@ const savedP = db.productUpdates.at(-1) || {}
 ok('save: tags stored clean', JSON.stringify(savedP.tags) === '["skull","anatomy","bone model"]', JSON.stringify(savedP.tags))
 ok('save: extra category stored', JSON.stringify(savedP.extra_categories) === '["gifts"]', JSON.stringify(savedP.extra_categories))
 ok('save: Bangla saved only after review + Save', savedP.description_bn === 'পড়াশোনার জন্য ৩ডি প্রিন্ট করা হার্ট মডেল।')
+ok('save: weight saved from the new rule', Number(savedP.weight_kg) === 0.447, String(savedP.weight_kg))
 
 // ---------- Customers tab + dashboard charts ----------
 await p.goto(B + '/admin/subscribers', { waitUntil: 'networkidle' }); await p.waitForTimeout(800)

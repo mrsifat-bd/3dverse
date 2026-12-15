@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import ProductImage from '@/components/ProductImage'
 import { useRouter } from 'next/navigation'
 import { ImagePlus, X, Loader2, Plus, RefreshCw, AlertCircle, CheckCircle2, Sparkles } from 'lucide-react'
+import { suggestWeightKg, filamentGrams, PACKAGING_G, EXTRA_G, MIN_WEIGHT_KG } from '@/lib/productWeight'
 import { supabase } from '@/lib/supabaseClient'
 import { createProduct, updateProduct, uploadImage, isAcceptedImageFile, MAX_INPUT_IMAGE_BYTES } from '@/lib/adminProducts'
 import { CATEGORIES as FALLBACK_CATEGORIES } from '@/lib/config'
@@ -126,8 +127,9 @@ export default function ProductForm({ initial }) {
       clearTimeout(stop)
     }
   }
-  // Shop rule: filament grams = price ÷ 6; parcel weight = filament + 80 g packaging.
-  const suggestedWeight = Number(form.price) > 0 ? Math.round(((Number(form.price) / 6) + 80)) / 1000 : null
+  // Shop rule (lib/productWeight.js): price ÷ 6 g filament + 80 g packaging
+  // + 200 g, never below 0.3 kg.
+  const suggestedWeight = Number(form.price) > 0 ? suggestWeightKg(form.price) : null
   const [weightTouched, setWeightTouched] = useState(Boolean(initial?.weight_kg) && Number(initial?.weight_kg) !== 0.5)
   const patchPending = (key, patch) => setPending((prev) => prev.map((p) => (p.key === key ? { ...p, ...patch } : p)))
   const busyCount = pending.filter((p) => p.stage !== 'error').length
@@ -373,11 +375,11 @@ export default function ProductForm({ initial }) {
           <Input id="weight_kg" type="number" min="0" step="0.001"
             value={weightTouched || suggestedWeight == null ? form.weight_kg : suggestedWeight}
             onChange={(e) => { setWeightTouched(true); set('weight_kg', e.target.value) }}
-            placeholder={suggestedWeight != null ? String(suggestedWeight) : 'e.g. 0.25'} />
+            placeholder={suggestedWeight != null ? String(suggestedWeight) : '0.3'} />
           <p className="text-xs text-stone">
             Sets the delivery charge.{' '}
             {suggestedWeight != null && (
-              <>From the price: {Math.round(Number(form.price) / 6)} g filament + 80 g packaging = <span className="font-medium text-ink">{suggestedWeight} kg</span>
+              <>From the price: {filamentGrams(form.price)} g filament + {PACKAGING_G} g packaging + {EXTRA_G} g{suggestedWeight === MIN_WEIGHT_KG && filamentGrams(form.price) + PACKAGING_G + EXTRA_G < 300 ? ' (minimum 0.3 kg)' : ''} = <span className="font-medium text-ink">{suggestedWeight} kg</span>
                 {weightTouched && Number(form.weight_kg) !== suggestedWeight && (
                   <> · <button type="button" className="text-clay hover:underline" onClick={() => { setWeightTouched(false); set('weight_kg', suggestedWeight) }}>use this</button></>
                 )}

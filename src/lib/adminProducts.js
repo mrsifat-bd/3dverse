@@ -1,6 +1,7 @@
 import { supabase } from './supabaseClient'
 import { compressImage } from './imageCompress'
 import { slugify, parseTags } from './format'
+import { suggestWeightKg } from './productWeight'
 
 // Admin CRUD + image upload. All calls require an authenticated session;
 // RLS on the server enforces that anonymous users cannot write.
@@ -21,7 +22,7 @@ export async function getProduct(id) {
   return Array.isArray(data) ? data[0] || null : data || null
 }
 
-function normalise(payload) {
+export function normalise(payload) {
   return {
     name: payload.name?.trim(),
     slug: (payload.slug?.trim() || slugify(payload.name || '')),
@@ -38,9 +39,10 @@ function normalise(payload) {
     image_url: Array.isArray(payload.image_url) ? payload.image_url : [],
     in_stock: Boolean(payload.in_stock),
     is_popular: Boolean(payload.is_popular),
-    // No weight given: use the shop rule (price ÷ 6 g filament + 80 g packaging).
+    // No weight given: use the shop rule (lib/productWeight.js: price ÷ 6 g
+    // filament + 80 g packaging + 200 g, at least 0.3 kg).
     weight_kg: payload.weight_kg === '' || payload.weight_kg == null
-      ? (Number(payload.price) > 0 ? Math.round(Number(payload.price) / 6 + 80) / 1000 : 0.5)
+      ? suggestWeightKg(payload.price)
       : Number(payload.weight_kg),
     discount_percent: Math.max(0, Math.min(99, Math.round(Number(payload.discount_percent) || 0))),
     review_url: payload.review_url?.trim() || '',
