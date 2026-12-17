@@ -100,6 +100,7 @@ jobs:
           node e2e/orders-admin.mjs
           node e2e/skeleton.mjs
           node e2e/variants-backend.mjs
+          node e2e/account.mjs
       - uses: actions/upload-artifact@v4
         if: failure()
         with:

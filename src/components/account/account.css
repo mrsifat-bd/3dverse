@@ -1,0 +1,96 @@
+/* Account profile page. Every animation here moves only transform/opacity, so
+   it runs on the compositor; loops run only while a photo is uploading. */
+
+/* ---------- Print-layer ring around the avatar ---------- */
+.pr { position: relative; width: 8rem; height: 8rem; flex-shrink: 0; }
+.pr-beads, .pr-nozzle { position: absolute; inset: 0; pointer-events: none; }
+.pr-slot { position: absolute; left: 50%; top: 50%; width: 0; height: 0; transform: rotate(var(--a)) translateY(-3.6rem); }
+.pr-bead {
+  position: absolute; left: -0.3rem; top: -0.14rem; width: 0.6rem; height: 0.28rem; border-radius: 999px;
+  background: rgb(var(--clay)); opacity: 0.45;
+}
+/* Intro: the nozzle lays the ring once, bead by bead. */
+.pr[data-state='intro'] .pr-bead { animation: pr-lay 0.42s var(--ease-out) both; animation-delay: calc(var(--i) * 32ms + 0.2s); }
+@keyframes pr-lay { from { opacity: 0; transform: scale(0.2); } 60% { opacity: 1; transform: scale(1.25); } to { opacity: 0.45; transform: scale(1); } }
+
+/* Printing (photo uploading): the laid ring dims and a bright tail of fresh
+   beads follows the nozzle round. The tail and nozzle turn together as ONE
+   element, so the loop is a single compositor transform. */
+.pr[data-state='printing'] .pr-bead { opacity: 0.2; transition: opacity 0.3s; }
+.pr-tail { position: absolute; left: 50%; top: 50%; width: 0; height: 0; transform: rotate(var(--a)) translateY(-3.6rem); }
+.pr-tail > span { position: absolute; left: -0.3rem; top: -0.14rem; width: 0.6rem; height: 0.28rem; border-radius: 999px; background: rgb(var(--clay)); opacity: var(--o); }
+.pr-nozzle { opacity: 0; transition: opacity 0.25s; }
+.pr[data-state='printing'] .pr-nozzle { opacity: 1; animation: pr-spin 1.5s linear infinite; }
+.pr-nozzle::before {
+  content: ''; position: absolute; left: 50%; top: 50%; width: 0.9rem; height: 0.9rem; margin: -0.45rem 0 0 -0.45rem; border-radius: 50%;
+  transform: translateY(-3.6rem); background: radial-gradient(circle, rgb(var(--clay)) 0 30%, rgb(var(--clay) / 0.35) 31% 55%, transparent 56%);
+}
+@keyframes pr-spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+
+/* Done: the whole ring lights up once, then settles. */
+.pr[data-state='done'] .pr-bead { animation: pr-done 0.7s var(--ease-out) both; animation-delay: calc(var(--i) * 8ms); }
+@keyframes pr-done { 0% { opacity: 0.3; transform: scale(1); } 40% { opacity: 1; transform: scale(1.5); } 100% { opacity: 0.45; transform: scale(1); } }
+
+.pr-face {
+  position: absolute; inset: 1rem; overflow: hidden; border-radius: 50%;
+  border: 1px solid rgb(var(--line)); background: rgb(var(--cream));
+  transition: transform 0.25s var(--ease-out), box-shadow 0.25s;
+}
+.pr-face img { width: 100%; height: 100%; object-fit: cover; }
+.pr-face[data-busy='true'] img { opacity: 0.55; }
+.pr-drop .pr-face, .pr-pick:hover .pr-face, .pr-pick:focus-visible .pr-face { transform: scale(1.04); box-shadow: 0 0 0 3px rgb(var(--clay) / 0.35); }
+.pr-cam {
+  position: absolute; inset: 0; display: grid; place-items: center; background: rgb(var(--ink) / 0.45); color: rgb(var(--paper));
+  opacity: 0; transition: opacity 0.2s;
+}
+.pr-pick:hover .pr-cam, .pr-pick:focus-visible .pr-cam, .pr-drop .pr-cam { opacity: 1; }
+.pr-pick { position: absolute; inset: 1rem; border-radius: 50%; cursor: pointer; outline: none; }
+
+/* ---------- Maker card ---------- */
+.mk-card { position: relative; overflow: hidden; isolation: isolate; }
+/* Print layer lines in the background (still). */
+.mk-card::before {
+  content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: repeating-linear-gradient(0deg, rgb(var(--clay) / 0.06) 0 1px, transparent 1px 10px);
+  -webkit-mask-image: linear-gradient(100deg, #000 0%, transparent 55%); mask-image: linear-gradient(100deg, #000 0%, transparent 55%);
+}
+/* A glow that drifts once across the card when it appears. */
+.mk-scan {
+  position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: linear-gradient(90deg, transparent, rgb(var(--clay) / 0.10), transparent);
+  transform: translateX(-100%); animation: mk-scan 1.6s var(--ease-out) 0.3s both;
+}
+@keyframes mk-scan { from { transform: translateX(-100%); opacity: 1; } to { transform: translateX(100%); opacity: 0; } }
+
+.mk-stat { transition: transform 0.2s var(--ease-out), border-color 0.2s, background-color 0.2s; }
+.mk-stat:hover { transform: translateY(-2px); border-color: rgb(var(--clay) / 0.4); }
+.mk-stat:hover .mk-stat-icon { transform: translateY(-2px) rotate(-8deg); }
+.mk-stat-icon { transition: transform 0.25s var(--ease-out); }
+
+/* ---------- Account nav ---------- */
+.an-pill {
+  position: absolute; left: 0; right: 0; top: 0; height: 2.75rem; border-radius: 0.6rem;
+  background: rgb(var(--clay) / 0.12); transition: transform 0.3s var(--ease-out);
+  transform: translateY(calc(var(--at, 0) * 3.125rem));
+}
+.an-pill::before { content: ''; position: absolute; left: 0; top: 0.65rem; bottom: 0.65rem; width: 3px; border-radius: 3px; background: rgb(var(--clay)); }
+.an-out:hover { color: rgb(220 80 70); background: rgb(220 80 70 / 0.1); }
+.an-out:hover svg { transform: translateX(2px); }
+.an-out svg { transition: transform 0.2s; }
+.an-tabs { scrollbar-width: none; }
+.an-tabs::-webkit-scrollbar { display: none; }
+
+/* ---------- Form ---------- */
+.pf-tick path { stroke-dasharray: 24; stroke-dashoffset: 24; animation: pf-tick 0.45s var(--ease-out) 0.05s forwards; }
+@keyframes pf-tick { to { stroke-dashoffset: 0; } }
+.pf-section { transition: border-color 0.2s; }
+.pf-section:focus-within { border-color: rgb(var(--clay) / 0.45); }
+.pf-section:focus-within .pf-section-icon { transform: scale(1.08); background: rgb(var(--clay) / 0.18); }
+.pf-section-icon { transition: transform 0.25s var(--ease-out), background-color 0.25s; }
+
+@media (prefers-reduced-motion: reduce) {
+  .pr-bead, .pr-nozzle, .mk-scan, .pf-tick path { animation: none !important; }
+  .pr-nozzle { display: none; }
+  .pf-tick path { stroke-dashoffset: 0; }
+  .an-pill, .mk-stat, .mk-stat-icon, .pr-face { transition: none; }
+}
